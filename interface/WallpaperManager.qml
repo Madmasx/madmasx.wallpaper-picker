@@ -119,19 +119,33 @@ Item {
     if (!m) return
     var fallback = root.currentMonitor || m
     var want = root.videoSoundActive ? "auto" : "no"
-    // Se prueban los dos sockets posibles y se usa el que responda: el del
-    // monitor guardado puede ser un archivo muerto de una sesión anterior.
+    // Aplica el cambio a todos los sockets de vídeo activos (multi-monitor)
+    // para que ningún monitor siga filtrando audio al silenciar.
     soundProc.command = ["bash", "-c",
-      "s1=" + root.shq(root.monSocket(m)) + "; "
-      + "s2=" + root.shq(root.monSocket(fallback)) + "; live=\"\"; "
-      + "for s in \"$s1\" \"$s2\"; do "
+      "st=" + root.shq(root.videoStateFile) + "; "
+      + "ipc=" + root.shq(root.ipcDir) + "; "
+      + "socks=(); "
+      + "if [ -f \"$st\" ]; then "
+      + "while IFS=$'\\t' read -r mon path snd img; do "
+      + "[ -n \"$mon\" ] || continue; "
+      + "ext=\"${path##*.}\"; ext=$(printf '%s' \"$ext\" | tr 'A-Z' 'a-z'); "
+      + "case \"$ext\" in mkv|mp4|webm|avi) "
+      + "socks+=(\"$ipc/$(printf '%s' \"$mon\" | tr -c 'A-Za-z0-9._-' '_').sock\");; esac; "
+      + "done < \"$st\"; fi; "
+      + "if [ ${#socks[@]} -eq 0 ]; then "
+      + "socks=(" + root.shq(root.monSocket(m)) + " " + root.shq(root.monSocket(fallback)) + "); fi; "
+      + "seen=\"\"; last=\"\"; "
+      + "for s in \"${socks[@]}\"; do "
+      + "case \"$seen\" in *\"|$s|\"*) continue;; esac; seen=\"$seen|$s|\"; "
+      + "[ -S \"$s\" ] || continue; "
       + "r=$(printf '{\"command\":[\"get_property\",\"aid\"]}\\n' | socat - UNIX-CONNECT:\"$s\" 2>/dev/null); "
-      + "case \"$r\" in *'\"error\":\"success\"'*) live=\"$s\"; break;; esac; "
+      + "case \"$r\" in *'\"error\":\"success\"'*) "
+      + "printf '{\"command\":[\"set_property\",\"aid\",\"" + want + "\"]}\\n' | socat - UNIX-CONNECT:\"$s\" >/dev/null 2>&1; "
+      + "last=$(printf '{\"command\":[\"get_property\",\"aid\"]}\\n' | socat - UNIX-CONNECT:\"$s\" 2>/dev/null); "
+      + ";; esac; "
       + "done; "
-      + "[ -n \"$live\" ] || exit 1; "
-      + "printf '{\"command\":[\"set_property\",\"aid\",\"" + want + "\"]}\\n' "
-      + "| socat - UNIX-CONNECT:\"$live\" >/dev/null 2>&1; "
-      + "printf '{\"command\":[\"get_property\",\"aid\"]}\\n' | socat - UNIX-CONNECT:\"$live\" 2>/dev/null"]
+      + "[ -n \"$last\" ] || exit 1; "
+      + "printf '%s\\n' \"$last\""]
     soundProc.running = true
   }
 
@@ -196,21 +210,38 @@ Item {
     onLoadFailed: root.syncVideoState("")
   }
 
+  function isVideoPath(p) {
+    var s = String(p || "")
+    var dot = s.lastIndexOf(".")
+    if (dot < 0) return false
+    return root.videoExts.indexOf(s.slice(dot + 1).toLowerCase()) !== -1
+  }
+
   // El archivo de estado acumula una línea por monitor y applyVideo añade al
-  // final, así que la entrada vigente es la ÚLTIMA. Leer la primera daba el
-  // monitor equivocado (y su socket muerto) al conmutar el audio.
+  // final, así que la entrada vigente de vídeo es la ÚLTIMA con extensión de
+  // vídeo. Al restaurar sesión también lanza probeAudio para que ♪ funcione.
   function syncVideoState(raw) {
     var lines = String(raw || "").split("\n").filter(function(l) { return l.trim() !== "" })
-    var line = lines.length ? lines[lines.length - 1] : ""
-    var f = line.split("\t")
-    if (f.length >= 3 && f[1]) {
-      root.activeVideoPath = String(f[1])
-      root.activeVideoMonitor = String(f[0])
-      root.videoSoundActive = String(f[2]).trim() === "1"
+    var chosen = null
+    for (var i = lines.length - 1; i >= 0; i--) {
+      var f = lines[i].split("\t")
+      if (f.length >= 3 && f[1] && root.isVideoPath(f[1])) {
+        chosen = f
+        break
+      }
+    }
+    if (chosen) {
+      var nextPath = String(chosen[1])
+      var changed = root.activeVideoPath !== nextPath
+      root.activeVideoPath = nextPath
+      root.activeVideoMonitor = String(chosen[0])
+      root.videoSoundActive = String(chosen[2]).trim() === "1"
+      if (changed) root.probeAudio(nextPath)
     } else {
       root.activeVideoPath = ""
       root.activeVideoMonitor = ""
-      // Sin estado no se toca la preferencia: sigue valiendo para el próximo vídeo.
+      root.activeVideoHasAudio = false
+      // Sin vídeo activo no se toca la preferencia: sigue valiendo para el próximo vídeo.
     }
   }
 
@@ -512,6 +543,7 @@ function ingestScan(raw) {
       + "mv \"$t\" \"$st\"; "
       + "if grep -qs 0x10de /sys/class/drm/card*/device/vendor 2>/dev/null && grep -qsE '0x8086|0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null && [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then "
       + "export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; "
+      + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
       + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(opts) + " \"$m\" "
       + root.shq(item.path) + " >/dev/null 2>&1 & echo UP"]
     applyProc.running = true
@@ -547,6 +579,7 @@ function ingestScan(raw) {
       + "mv \"$t\" \"$st\"; "
       + "if grep -qs 0x10de /sys/class/drm/card*/device/vendor 2>/dev/null && grep -qsE '0x8086|0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null && [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then "
       + "export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; "
+      + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
       + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(mpvOpts) + " \"$m\" "
       + root.shq(item.path) + " >/dev/null 2>&1 & echo UP"]
     applyProc.running = true
@@ -563,6 +596,7 @@ function ingestScan(raw) {
     restoreProc.command = ["bash", "-c",
       "st=" + root.shq(root.videoStateFile) + "; "
       + "[ -f \"$st\" ] || exit 0; "
+      + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
       + "pgrep -f '^mpvpaper' >/dev/null && exit 0; "
       + "mkdir -p " + root.shq(root.stateHome) + "/omarchy/plugins/madmasx.wallpaper-picker; "
       + "mkdir -p " + root.shq(root.ipcDir) + "; "
@@ -571,13 +605,13 @@ function ingestScan(raw) {
       + "IFS=$'\\t' read -r mon path snd img < \"$st\"; "
       + "[ -n \"$mon\" ] || exit 0; "
       + "cur=$(readlink -f " + root.shq(root.currentBgLink) + " 2>/dev/null || true); "
-      + "[ \"$cur\" = \"$img\" ] || { rm -f \"$st\"; echo '[picker.WM] vídeos no restaurados: fondo base cambiado'; exit 0; }; "
+      + "[ \"$cur\" = \"$img\" ] || { rm -f \"$st\"; systemctl --user start owed.service >/dev/null 2>&1 || true; echo '[picker.WM] vídeos no restaurados: fondo base cambiado'; exit 0; }; "
       + "if grep -qs 0x10de /sys/class/drm/card*/device/vendor 2>/dev/null && grep -qsE '0x8086|0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null && [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then "
       + "export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; "
       + "n=0; "
       + "while IFS=$'\\t' read -r mon path snd img; do "
       + "[ -f \"$path\" ] || continue; "
-      + "o=loop; [ \"$snd\" = 0 ] && o='no-audio loop'; "
+      + "o='no-audio loop'; [ \"$snd\" = 1 ] && o=loop; "
       + "o=\"$o load-scripts=no\"; "
       + "ext=\"${path##*.}\"; ext=$(printf '%s' \"$ext\" | tr 'A-Z' 'a-z'); "
       + "case \"$ext\" in jpg|jpeg|png|gif|bmp|webp) o=\"$o panscan=1.0 image-display-duration=inf\";; esac; "
@@ -625,7 +659,7 @@ function ingestScan(raw) {
       + "cur=$(readlink -f " + root.shq(root.currentBgLink) + " 2>/dev/null || true); "
       + "if [ \"$cur\" != \"$img\" ]; then "
       + "pkill -9 -f '^mpvpaper .*madmasx[.]wallpaper-picker/ipc' 2>/dev/null; rm -f " + root.shq(root.ipcDir) + "/*.sock; "
-      + "rm -f \"$st\"; echo CHANGED; fi"]
+      + "rm -f \"$st\"; systemctl --user start owed.service >/dev/null 2>&1 || true; echo CHANGED; fi"]
     watchProc.running = true
   }
 
@@ -1035,7 +1069,7 @@ function ingestScan(raw) {
       + "if command -v gio >/dev/null 2>&1; then gio trash -f \"$p\" 2>/dev/null; else rm -f \"$p\"; fi; "
       + "[ -e \"$p\" ] && { echo 'ERROR no se pudo eliminar'; exit 1; }; "
       + "[ \"$live\" != \"$p\" ] && rm -f \"$live\"; "
-      + "[ -s \"$st\" ] && echo UP || { rm -f \"$st\"; echo DOWN; }"]
+      + "[ -s \"$st\" ] && echo UP || { rm -f \"$st\"; systemctl --user start owed.service >/dev/null 2>&1 || true; echo DOWN; }"]
     removeProc.running = true
   }
 
