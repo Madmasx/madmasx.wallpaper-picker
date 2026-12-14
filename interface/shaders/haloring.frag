@@ -45,14 +45,14 @@ float vnoise2(vec2 p) {
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float smoothFbm(vec2 p) {
+float plasmaNoise(vec2 p, float t) {
     float v = 0.0;
     float amp = 0.55;
     mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-    for (int i = 0; i < 3; ++i) {
-        v += amp * vnoise2(p);
-        p = rot * p * 1.85 + vec2(2.3, 5.7);
-        amp *= 0.45;
+    for (int i = 0; i < 4; ++i) {
+        v += amp * vnoise2(p + vec2(t * 0.25, -t * 0.19));
+        p = rot * p * 1.9 + vec2(1.9, 4.7);
+        amp *= 0.48;
     }
     return v;
 }
@@ -67,73 +67,71 @@ void main() {
     vec2 dir = len > 1e-5 ? p / len : vec2(1.0, 0.0);
     float ang = atan(dir.y, dir.x);
 
-    // Smooth radial attraction toward cursor (zero pinching)
+    // Smooth radial attraction toward cursor (never pinches)
     float mLen = length(uMouse);
     vec2 mDir = mLen > 1e-4 ? uMouse / mLen : vec2(1.0, 0.0);
-    float mZone = uMousePresence * smoothstep(1.6, 0.35, mLen);
-    float facing = exp((dot(dir, mDir) - 1.0) * 3.4);
-    float cursorPull = facing * mZone * 0.036;
+    float mZone = uMousePresence * smoothstep(1.65, 0.3, mLen);
+    float facing = exp((dot(dir, mDir) - 1.0) * 3.2);
+    float cursorPull = facing * mZone * 0.045;
 
-    // Gentle organic breathing on the ring contour
-    vec2 unitP = vec2(cos(ang), sin(ang));
-    float n = smoothFbm(unitP * 1.1 + vec2(t * 0.24, -t * 0.18));
+    // 2D liquid-plasma field sampled across the whole ring surface
+    float neb = plasmaNoise(p * 1.25, t);
+    float neb2 = plasmaNoise(p * 2.1 - vec2(t * 0.18, t * 0.22), t * 0.7);
+
     float pulseExpand = uPulseActive > 0.5
-        ? sin(min(uPulseAge * 5.2, 3.14159)) * exp(-uPulseAge * 3.0) * 0.05
+        ? sin(min(uPulseAge * 5.0, 3.14159)) * exp(-uPulseAge * 2.8) * 0.055
         : 0.0;
 
-    float ringR = uRadius + (n - 0.5) * 0.034 + cursorPull + pulseExpand;
+    float baseR = max(0.76, uRadius);
+    float ringR = baseR + (neb - 0.5) * 0.055 + cursorPull + pulseExpand;
     float signedD = len - ringR;
     float absD = abs(signedD);
 
-    // 3D portal-ring profile: crisp glowing outer lip + deep velvety inward bleed
-    float outerCut = smoothstep(ringR * 1.06, ringR * 0.99, len);
-    float innerFade = smoothstep(ringR * 0.62, ringR * 0.96, len);
-    float rimGlow = (1.0 / (1.0 + absD * (11.5 / max(0.3, uGlow)))) * outerCut * innerFade;
+    // Thick, plush volumetric ring band:
+    // - Rich inner nebula body bleeding from ~0.58*R up to R
+    // - Luminous thick crest around R
+    // - Soft outer glow fading smoothly to ~1.22*R
+    float innerFade = smoothstep(ringR * 0.56, ringR * 0.94, len);
+    float outerFade = smoothstep(ringR * 1.24, ringR * 0.96, len);
+    float thickBand = innerFade * outerFade;
 
-    // Deep atmospheric inner body (gives the lush, soft volumetric ring depth)
-    float innerBody = smoothstep(ringR * 0.58, ringR * 0.99, len)
-                    * smoothstep(ringR * 1.18, ringR * 0.96, len)
-                    * (0.65 + 0.35 * n);
+    float crest = exp(-absD * (9.5 / max(0.35, uGlow))) * smoothstep(ringR * 1.12, ringR * 0.94, len) * innerFade;
+    float coreRidge = exp(-absD * 24.0) * innerFade * 0.75;
+    float outerAtmosphere = exp(-max(signedD, 0.0) * 6.5) * smoothstep(ringR * 0.92, ringR * 1.0, len) * 0.38 * uGlow;
 
-    // Subtle soft outer halo beyond the lip
-    float outerHalo = exp(-max(signedD, 0.0) * 14.0) * step(0.0, signedD) * 0.22 * uGlow;
-
-    // Orbiting specular light + silky trailing arc along the ring
+    // Wide, luminous orbiting spotlight + long silky comet tail
     vec2 orbPos = vec2(cos(uOrbit), sin(uOrbit)) * ringR;
     float orbDist = length(p - orbPos);
-    float orbSpot = (1.0 / (1.0 + orbDist * orbDist * 9.0)) * (1.0 / (1.0 + absD * 38.0));
+    float orbCore = (1.0 / (1.0 + orbDist * orbDist * 6.5)) * exp(-absD * 14.0) * 1.25;
 
     float lag = mod(uOrbit - ang + 3.14159265, 6.2831853) - 3.14159265;
-    float orbTrail = lag >= 0.0
-        ? smoothstep(0.0, 0.22, lag) * exp(-lag * 2.5) * (1.0 / (1.0 + absD * 34.0)) * 0.55
+    float orbTail = lag >= 0.0
+        ? smoothstep(0.0, 0.28, lag) * exp(-lag * 2.1) * exp(-absD * 16.0) * 0.75
         : 0.0;
 
-    // Expanding echo ring on click
+    // Click shockwave
     float echo = 0.0;
     if (uPulseActive > 0.5 && uPulseAge < 1.4) {
-        float sr = ringR + uPulseAge * 0.48;
+        float sr = ringR + uPulseAge * 0.5;
         float ed = abs(len - sr);
-        echo = (1.0 / (1.0 + ed * 55.0)) * smoothstep(0.10, 0.0, ed) * pow(1.0 - uPulseAge / 1.4, 2.0);
+        echo = exp(-ed * 32.0) * pow(1.0 - uPulseAge / 1.4, 1.8) * 0.95;
     }
 
-    // Lush swirling violet/cyan gradient over deep indigo base
-    float swirl = 0.5 + 0.5 * cos(ang + t * 1.15);
-    vec3 rimCol = mix(uColorA.rgb, uColorB.rgb, swirl);
-    vec3 baseCol = mix(uColorC.rgb, rimCol, clamp(rimGlow * 1.15, 0.0, 1.0));
+    // Lush swirling color gradient (deep indigo inner shadow -> violet/cyan plasma crest)
+    float swirl = 0.5 + 0.5 * cos(ang + t * 0.95 + (neb2 - 0.5) * 1.8);
+    vec3 vibrant = mix(uColorA.rgb, uColorB.rgb, swirl);
+    vec3 volumetric = mix(uColorC.rgb, vibrant, clamp(crest * 1.15 + neb * 0.25, 0.0, 1.0));
 
-    float awake = 1.0 + mZone * 0.18 + facing * mZone * 0.32;
-    vec3 energy = baseCol * innerBody * awake
-                + mix(rimCol, vec3(1.0), 0.35) * (orbSpot * 1.15 + orbTrail) * outerCut
-                + rimCol * (outerHalo + echo * 0.9);
+    float boost = 1.0 + mZone * 0.20 + facing * mZone * 0.35;
+    vec3 light = volumetric * (thickBand * (0.62 + 0.45 * neb) + crest * 0.85) * boost
+               + vibrant * (outerAtmosphere + echo)
+               + mix(vibrant, vec3(1.0), 0.32) * (coreRidge * 0.55 + orbCore + orbTail) * thickBand;
 
-    // Crisp specular ridge on the hottest part of the rim
-    float hot = pow(clamp(rimGlow * innerBody, 0.0, 1.0), 2.8);
-    energy += mix(rimCol, vec3(1.0), 0.28) * hot * (0.32 + facing * mZone * 0.28);
-
-    vec3 finalCol = clamp(energy, 0.0, 1.0);
-    float alpha = clamp(max(max(finalCol.r, finalCol.g), finalCol.b), 0.0, 1.0);
+    // Filmic soft saturation (lush glow without harsh white clipping)
+    vec3 mapped = 1.0 - exp(-light * 1.25);
+    float lum = clamp(max(max(mapped.r, mapped.g), mapped.b), 0.0, 1.0);
     float dither = (hash21(fragPx + fract(uTime) * 19.0) - 0.5) / 255.0;
 
-    vec3 composed = uBackground.rgb * (1.0 - alpha) + finalCol + dither;
+    vec3 composed = uBackground.rgb * (1.0 - lum * 0.92) + mapped + dither;
     fragColor = vec4(clamp(composed, 0.0, 1.0), 1.0) * qt_Opacity;
 }
