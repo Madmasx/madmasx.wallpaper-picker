@@ -41,9 +41,10 @@ Los shaders vienen precompilados a `.qsb` (Qt Shader Baker) y **no requieren `mp
 
 | Shader | Presets incluidos | Interacción en el escritorio |
 |---|---|---|
-| **Orb** | `Violet Cyber` · `Omarchy Theme` · `Solar Flare` · `Emerald Matrix` | Anillo de plasma que sigue el cursor, rota al pasar por encima y emite ondas de pulso al hacer clic. |
-| **PixelBlast** | `Lavender` · `Omarchy Theme` · `Cyber Circles` · `Matrix Cross` | Nubes con dithering Bayer 8×8, brillo, parpadeo, efecto *reveal* bajo el cursor y ondas de píxeles al hacer clic. |
-| **GradientASCII** | `Horizon Blue` · `Omarchy Theme` · `Eclipse Violet` · `Pinch Ember` | Gradiente animado con grilla ASCII monoespaciada (` =+xX0S8#@`), flicker, scramble con el cursor y ondas al hacer clic. |
+| **HaloRing** | `Violet Cyber` · `Omarchy Theme` · `Solar Flare` · `Emerald Matrix` | Anillo de plasma fBm con cometas orbitando, atracción gravitacional hacia el cursor y onda expansiva al hacer clic. |
+| **DotMatrix** | `Lavender` · `Omarchy Theme` · `Cyber Circles` · `Emerald Cross` | Matriz LED reactiva (cuadrados, círculos, diamantes, cruces) con brillo bajo el cursor y ondas concéntricas al hacer clic. |
+| **GlyphHorizon** | `Horizon Blue` · `Omarchy Theme` · `Eclipse Violet` · `Aurora Ember` | Gradiente/aurora animado con grilla ASCII monoespaciada (` =+xX0S8#@`), flicker, scramble bajo el cursor y onda de decodificación al clic. |
+| **SignalMap** | `Cyber Blue` · `Omarchy Theme` · `Red Ops` · `Matrix Green` | Mapa mundial punteado con arcos de señal animados entre 13 ciudades globales, pulsos de llegada y ping de radar al hacer clic. |
 
 > [!TIP]
 > En equipos con GPU híbrida (Intel/AMD + NVIDIA), los shaders corren en la GPU del compositor (iGPU), dejando tu GPU dedicada en **0% VRAM**.
@@ -143,13 +144,16 @@ Requiere `qt6-shadertools`:
 
 ```bash
 /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
-  -o interface/shaders/orb.frag.qsb interface/shaders/orb.frag
+  -o interface/shaders/haloring.frag.qsb interface/shaders/haloring.frag
 
 /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
-  -o interface/shaders/pixelblast.frag.qsb interface/shaders/pixelblast.frag
+  -o interface/shaders/dotmatrix.frag.qsb interface/shaders/dotmatrix.frag
 
 /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
-  -o interface/shaders/gradientascii.frag.qsb interface/shaders/gradientascii.frag
+  -o interface/shaders/glyphhorizon.frag.qsb interface/shaders/glyphhorizon.frag
+
+/usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
+  -o interface/shaders/signalmap.frag.qsb interface/shaders/signalmap.frag
 ```
 
 </details>

@@ -65,13 +65,13 @@ Item {
 
   readonly property var builtInShaders: [
     {
-      path: "shader:orb:cyber",
-      name: "Orb · Violet Cyber",
+      path: "shader:haloring:cyber",
+      name: "Halo · Violet Cyber",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "orb",
+      shaderId: "haloring",
       color1: "#9c43fe",
       color2: "#4cc2e9",
       color3: "#101499",
@@ -79,13 +79,13 @@ Item {
       themeSync: false
     },
     {
-      path: "shader:orb:theme",
-      name: "Orb · Omarchy Theme",
+      path: "shader:haloring:theme",
+      name: "Halo · Omarchy Theme",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "orb",
+      shaderId: "haloring",
       color1: "#9c43fe",
       color2: "#4cc2e9",
       color3: "#101499",
@@ -93,13 +93,13 @@ Item {
       themeSync: true
     },
     {
-      path: "shader:orb:solar",
-      name: "Orb · Solar Flare",
+      path: "shader:haloring:solar",
+      name: "Halo · Solar Flare",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "orb",
+      shaderId: "haloring",
       color1: "#ff6b35",
       color2: "#f7c948",
       color3: "#7a1026",
@@ -107,13 +107,13 @@ Item {
       themeSync: false
     },
     {
-      path: "shader:orb:emerald",
-      name: "Orb · Emerald Matrix",
+      path: "shader:haloring:emerald",
+      name: "Halo · Emerald Matrix",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "orb",
+      shaderId: "haloring",
       color1: "#10b981",
       color2: "#06b6d4",
       color3: "#064e3b",
@@ -121,135 +121,187 @@ Item {
       themeSync: false
     },
     {
-      path: "shader:pixelblast:lavender",
-      name: "PixelBlast · Lavender",
+      path: "shader:dotmatrix:lavender",
+      name: "Matrix · Lavender",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "pixelblast",
+      shaderId: "dotmatrix",
       color1: "#B497CF",
       color2: "#e0c3fc",
       color3: "#06060b",
       backgroundColor: "#06060b",
       shapeType: 0,
-      pixelSize: 4,
+      pixelSize: 14,
       autoRipple: 0,
       themeSync: false
     },
     {
-      path: "shader:pixelblast:theme",
-      name: "PixelBlast · Omarchy Theme",
+      path: "shader:dotmatrix:theme",
+      name: "Matrix · Omarchy Theme",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "pixelblast",
+      shaderId: "dotmatrix",
       color1: "#B497CF",
       color2: "#e0c3fc",
       color3: "#06060b",
       backgroundColor: "#06060b",
       shapeType: 0,
-      pixelSize: 4,
+      pixelSize: 14,
       autoRipple: 0,
       themeSync: true
     },
     {
-      path: "shader:pixelblast:circles",
-      name: "PixelBlast · Cyber Circles",
+      path: "shader:dotmatrix:circles",
+      name: "Matrix · Cyber Circles",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "pixelblast",
+      shaderId: "dotmatrix",
       color1: "#38bdf8",
       color2: "#a855f7",
       color3: "#04070d",
       backgroundColor: "#04070d",
       shapeType: 1,
-      pixelSize: 5,
+      pixelSize: 16,
       autoRipple: 4.5,
       themeSync: false
     },
     {
-      path: "shader:pixelblast:matrix",
-      name: "PixelBlast · Matrix Cross",
+      path: "shader:dotmatrix:cross",
+      name: "Matrix · Emerald Cross",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "pixelblast",
+      shaderId: "dotmatrix",
       color1: "#10b981",
       color2: "#34d399",
       color3: "#030806",
       backgroundColor: "#030806",
-      shapeType: 4,
-      pixelSize: 5,
+      shapeType: 3,
+      pixelSize: 16,
       autoRipple: 0,
       themeSync: false
     },
     {
-      path: "shader:ascii:horizon",
+      path: "shader:glyph:horizon",
       name: "ASCII · Horizon Blue",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "gradientascii",
+      shaderId: "glyphhorizon",
       color1: "#1e3fd8",
-      color2: "#f6f8ff",
-      color3: "#a5d8ff",
-      color4: "#38bdf8",
+      color2: "#38bdf8",
+      color3: "#f6f8ff",
       backgroundColor: "#05060c",
       shapeType: 0,
       themeSync: false
     },
     {
-      path: "shader:ascii:theme",
+      path: "shader:glyph:theme",
       name: "ASCII · Omarchy Theme",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "gradientascii",
+      shaderId: "glyphhorizon",
       color1: "#1e3fd8",
-      color2: "#f6f8ff",
-      color3: "#a5d8ff",
-      color4: "#38bdf8",
+      color2: "#38bdf8",
+      color3: "#f6f8ff",
       backgroundColor: "#05060c",
       shapeType: 0,
       themeSync: true
     },
     {
-      path: "shader:ascii:eclipse",
+      path: "shader:glyph:eclipse",
       name: "ASCII · Eclipse Violet",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "gradientascii",
+      shaderId: "glyphhorizon",
       color1: "#6d28d9",
-      color2: "#f5d0fe",
-      color3: "#c084fc",
-      color4: "#38bdf8",
+      color2: "#c084fc",
+      color3: "#f5d0fe",
       backgroundColor: "#05040a",
-      shapeType: 3,
+      shapeType: 2,
       themeSync: false
     },
     {
-      path: "shader:ascii:pinch",
-      name: "ASCII · Pinch Ember",
+      path: "shader:glyph:aurora",
+      name: "ASCII · Aurora Ember",
       ext: "shader",
       kind: "shader",
       thumb: "",
       ar: 1.7778,
-      shaderId: "gradientascii",
+      shaderId: "glyphhorizon",
       color1: "#b91c1c",
-      color2: "#fef3c7",
-      color3: "#fb923c",
-      color4: "#f43f5e",
+      color2: "#fb923c",
+      color3: "#fef3c7",
       backgroundColor: "#080405",
       shapeType: 1,
+      themeSync: false
+    },
+    {
+      path: "shader:signalmap:cyber",
+      name: "SignalMap · Cyber Blue",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "signalmap",
+      color1: "#38bdf8",
+      color2: "#60a5fa",
+      color3: "#a855f7",
+      backgroundColor: "#05070e",
+      themeSync: false
+    },
+    {
+      path: "shader:signalmap:theme",
+      name: "SignalMap · Omarchy Theme",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "signalmap",
+      color1: "#38bdf8",
+      color2: "#60a5fa",
+      color3: "#a855f7",
+      backgroundColor: "#05070e",
+      themeSync: true
+    },
+    {
+      path: "shader:signalmap:redops",
+      name: "SignalMap · Red Ops",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "signalmap",
+      color1: "#ef4444",
+      color2: "#fb923c",
+      color3: "#fde047",
+      backgroundColor: "#080406",
+      themeSync: false
+    },
+    {
+      path: "shader:signalmap:matrix",
+      name: "SignalMap · Matrix Green",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "signalmap",
+      color1: "#10b981",
+      color2: "#34d399",
+      color3: "#22d3ee",
+      backgroundColor: "#030807",
       themeSync: false
     }
   ]
@@ -1652,92 +1704,90 @@ function ingestScan(raw) {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
-    OrbWallpaper {
+    HaloRingWallpaper {
       anchors.fill: parent
-      visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId || "orb") === "orb"
-      color1: shaderBgWin.cfg
+      visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "haloring" || shaderBgWin.cfg.shaderId === "orb")
+      colorA: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
         : "#9c43fe"
-      color2: shaderBgWin.cfg
+      colorB: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
         : "#4cc2e9"
-      color3: shaderBgWin.cfg
+      colorC: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
         : "#101499"
       backgroundColor: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
         : "#05050a"
-      size: 0.92
-      hoverIntensity: 1.0
-      trail: 1.0
-      rotateOnHover: true
-      followCursor: true
-      clickPulse: true
-      intro: true
+      ringRadius: 0.72
+      speed: 1.0
+      glow: 1.0
       paused: !visible
         || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
     }
 
-    PixelBlastWallpaper {
+    DotMatrixWallpaper {
       anchors.fill: parent
-      visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "pixelblast"
-      color: shaderBgWin.cfg
+      visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "dotmatrix" || shaderBgWin.cfg.shaderId === "pixelblast")
+      colorA: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#B497CF"))
         : "#B497CF"
-      accentColor: shaderBgWin.cfg
+      colorB: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#e0c3fc"))
         : "#e0c3fc"
       backgroundColor: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#06060b"))
         : "#06060b"
-      shapeType: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
-      pixelSize: shaderBgWin.cfg && shaderBgWin.cfg.pixelSize !== undefined ? shaderBgWin.cfg.pixelSize : 4
+      shape: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
+      cellPx: shaderBgWin.cfg && shaderBgWin.cfg.pixelSize !== undefined ? shaderBgWin.cfg.pixelSize : 14
       autoRipple: shaderBgWin.cfg && shaderBgWin.cfg.autoRipple !== undefined ? shaderBgWin.cfg.autoRipple : 0
-      patternScale: 2.0
-      patternDensity: 1.0
-      softness: 0.6
-      glow: 0.45
-      twinkle: 0.25
-      drift: 0.2
-      hoverEffect: 2
-      enableRipples: true
-      edgeFade: 0.25
-      intro: true
+      speed: 1.0
+      glow: 1.0
       paused: !visible
         || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
     }
 
-    GradientAsciiWallpaper {
+    GlyphHorizonWallpaper {
       anchors.fill: parent
-      visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "gradientascii"
+      visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "glyphhorizon" || shaderBgWin.cfg.shaderId === "gradientascii")
       color0: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 1.5) : (shaderBgWin.cfg.color1 || "#1e3fd8"))
         : "#1e3fd8"
       color1: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? "#f6f8ff" : (shaderBgWin.cfg.color2 || "#f6f8ff"))
-        : "#f6f8ff"
-      color2: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color3 || "#a5d8ff"))
-        : "#a5d8ff"
-      color3: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color4 || "#38bdf8"))
+        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color2 || "#38bdf8"))
         : "#38bdf8"
+      color2: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? "#f6f8ff" : (shaderBgWin.cfg.color3 || "#f6f8ff"))
+        : "#f6f8ff"
       backgroundColor: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05060c"))
         : "#05060c"
-      shape: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
-      cellSize: 18
-      density: 0.8
-      glyphOpacity: 0.85
-      gradientOpacity: 0.9
-      glow: 0.35
-      flicker: 0.2
-      softness: 0.5
-      flow: 0.5
+      mode: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
+      cellPx: 18
       speed: 1.0
-      grain: 0.08
-      clickEffect: 1
-      intro: true
+      glow: 1.0
+      paused: !visible
+        || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
+    }
+
+    SignalMapWallpaper {
+      anchors.fill: parent
+      visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "signalmap"
+      dotColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#38bdf8"))
+        : "#38bdf8"
+      signalColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#60a5fa"))
+        : "#60a5fa"
+      accentColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? "#ffffff" : (shaderBgWin.cfg.color3 || "#a855f7"))
+        : "#a855f7"
+      backgroundColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05070e"))
+        : "#05070e"
+      dotDensity: 56
+      speed: 1.0
+      glow: 1.0
       paused: !visible
         || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
     }
@@ -2396,49 +2446,51 @@ function ingestScan(raw) {
                               visible: active
                               sourceComponent: Item {
                                 clip: true
-                                OrbWallpaper {
+                                HaloRingWallpaper {
                                   anchors.fill: parent
-                                  visible: (modelData.shaderId || "orb") === "orb"
-                                  color1: modelData.themeSync ? Color.accent : (modelData.color1 || "#9c43fe")
-                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
-                                  color3: modelData.themeSync ? Qt.darker(Color.accent, 2.2) : (modelData.color3 || "#101499")
+                                  visible: modelData.shaderId === "haloring"
+                                  colorA: modelData.themeSync ? Color.accent : (modelData.color1 || "#9c43fe")
+                                  colorB: modelData.themeSync ? Qt.lighter(Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
+                                  colorC: modelData.themeSync ? Qt.darker(Color.accent, 2.2) : (modelData.color3 || "#101499")
                                   backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05050a")
-                                  size: 1.05
-                                  intro: false
+                                  ringRadius: 0.68
                                   interactive: false
                                   paused: !root.opened || !visible
                                 }
-                                PixelBlastWallpaper {
+                                DotMatrixWallpaper {
                                   anchors.fill: parent
-                                  visible: modelData.shaderId === "pixelblast"
-                                  color: modelData.themeSync ? Color.accent : (modelData.color1 || "#B497CF")
-                                  accentColor: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#e0c3fc")
+                                  visible: modelData.shaderId === "dotmatrix"
+                                  colorA: modelData.themeSync ? Color.accent : (modelData.color1 || "#B497CF")
+                                  colorB: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#e0c3fc")
                                   backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#06060b")
-                                  shapeType: modelData.shapeType !== undefined ? modelData.shapeType : 0
-                                  pixelSize: 2.5
-                                  patternScale: 2.2
-                                  patternDensity: 1.05
-                                  edgeFade: 0.15
-                                  intro: false
+                                  shape: modelData.shapeType !== undefined ? modelData.shapeType : 0
+                                  cellPx: 8
                                   interactive: false
-                                  enableRipples: false
                                   paused: !root.opened || !visible
                                 }
-                                GradientAsciiWallpaper {
+                                GlyphHorizonWallpaper {
                                   anchors.fill: parent
-                                  visible: modelData.shaderId === "gradientascii"
+                                  visible: modelData.shaderId === "glyphhorizon"
                                   color0: modelData.themeSync ? Qt.darker(Color.accent, 1.5) : (modelData.color1 || "#1e3fd8")
-                                  color1: modelData.themeSync ? "#f6f8ff" : (modelData.color2 || "#f6f8ff")
-                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color3 || "#a5d8ff")
-                                  color3: modelData.themeSync ? Color.accent : (modelData.color4 || "#38bdf8")
+                                  color1: modelData.themeSync ? Color.accent : (modelData.color2 || "#38bdf8")
+                                  color2: modelData.themeSync ? "#f6f8ff" : (modelData.color3 || "#f6f8ff")
                                   backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05060c")
-                                  shape: modelData.shapeType !== undefined ? modelData.shapeType : 0
-                                  cellSize: 8
-                                  density: 0.85
-                                  grain: 0.04
-                                  intro: false
+                                  mode: modelData.shapeType !== undefined ? modelData.shapeType : 0
+                                  cellPx: 9
                                   interactive: false
-                                  clickEffect: 0
+                                  paused: !root.opened || !visible
+                                }
+                                SignalMapWallpaper {
+                                  anchors.fill: parent
+                                  visible: modelData.shaderId === "signalmap"
+                                  dotColor: modelData.themeSync ? Color.accent : (modelData.color1 || "#38bdf8")
+                                  signalColor: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#60a5fa")
+                                  accentColor: modelData.themeSync ? "#ffffff" : (modelData.color3 || "#a855f7")
+                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05070e")
+                                  dotDensity: 30
+                                  speed: 1.15
+                                  glow: 1.1
+                                  interactive: false
                                   paused: !root.opened || !visible
                                 }
                               }
