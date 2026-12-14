@@ -14,6 +14,7 @@ Item {
   property bool interactive: true
 
   property real _time: 0.0
+  property real _orbit: 0.0
   property real _ptrX: 0.0
   property real _ptrY: 0.0
   property bool _ptrInside: false
@@ -54,6 +55,16 @@ Item {
         haloRoot._pulseAge += dt
         if (haloRoot._pulseAge >= 1.6) haloRoot._pulseActive = false
       }
+
+      var mDist = Math.hypot(haloRoot._mouseX, haloRoot._mouseY)
+      if (haloRoot._ptrInside && mDist < 1.35) {
+        var aim = Math.atan2(haloRoot._mouseY, haloRoot._mouseX)
+        var delta = Math.atan2(Math.sin(aim - haloRoot._orbit), Math.cos(aim - haloRoot._orbit))
+        haloRoot._orbit += delta * (1.0 - Math.exp(-dt * 5.5))
+      } else {
+        haloRoot._orbit -= dt * haloRoot.speed * 0.95
+      }
+      haloRoot._orbit = Math.atan2(Math.sin(haloRoot._orbit), Math.cos(haloRoot._orbit))
     }
   }
 
@@ -76,6 +87,7 @@ Item {
     property real uMousePresence: haloRoot._presence
     property real uPulseAge: haloRoot._pulseAge
     property real uPulseActive: haloRoot._pulseActive ? 1.0 : 0.0
+    property real uOrbit: haloRoot._orbit
   }
 
   MouseArea {
