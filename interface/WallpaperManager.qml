@@ -54,6 +54,7 @@ Item {
   property string activeVideoPath: ""
   property string activeVideoMonitor: ""
   property bool activeVideoHasAudio: false
+  readonly property bool hasLiveVideo: root.applyVideoActive && root.activeVideoPath !== ""
   readonly property bool soundAvailable: root.activeVideoPath === "" || root.activeVideoHasAudio
   property bool importDialogActive: false
   property bool importReopen: false
@@ -82,20 +83,11 @@ Item {
   readonly property var imageExts: ["jpg", "jpeg", "png", "gif", "bmp", "webp"]
   readonly property var videoExts: ["mkv", "mp4", "webm", "avi"]
 
-  // Paleta del tema aplicado (qs.Commons). imagePicker/popups son superficies
-  // definidas en shell.toml del tema; se recargan en vivo al cambiar de tema.
-  readonly property color bg: Color.popups.background
-  readonly property color accent: Color.accent
-  readonly property color muted: Color.muted
-  readonly property color fg: Color.popups.text
-  readonly property color borderColor: Color.popups.border
   // El picker nativo de Omarchy ya no trae backdrop: `Color.imagePicker.scrim`
   // desapareció de Commons/Color.qml, así que la vinculación quedaba inválida y
   // Qt pintaba el scrim en negro opaco. Se deriva del fondo del tema con la
   // misma alpha que usan los otros scrims (menu/polkit/lock: 0.5).
   readonly property color scrimColor: Util.alpha(Color.background, 0.5)
-  readonly property color selectedTileColor: Color.imagePicker.selectedBorder
-  readonly property color unselectedTileColor: Color.imagePicker.unselectedBorder
 
   readonly property string statusText: root.applyVideoActive
     ? strings.t("status.video").arg(root.currentMonitor || "?")
@@ -248,10 +240,10 @@ Item {
   function shq(s) { return "'" + String(s || "").replace(/'/g, "'\\''") + "'" }
   function baseName(p) { return String(p || "").split("/").pop() }
   function isRemovable(item) {
-    if (!item) return false
-    return item.path.indexOf(root.userBgDir) === 0
-      || item.path.indexOf(root.themeUserDir) === 0
-      || item.path.indexOf(root.themeDir) === 0
+    if (!item || !item.path || !root.themeName) return false
+    var p = String(item.path)
+    return p.indexOf(root.userBgDir + "/") === 0
+      || p.indexOf(root.themeUserDir + "/") === 0
   }
   // Mata el mpvpaper del monitor M, pero SOLO el que lanzó este plugin.
   // El cmdline de nuestros mpvpaper siempre incluye la ruta del socket IPC
@@ -298,6 +290,7 @@ Item {
     root.refreshMonitors()
     root.scan()
     root.readCurrent()
+    autoPauseView.reload()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
     console.log("[picker.WM] open() en " + (root.currentMonitor || "?"))
   }
@@ -405,7 +398,7 @@ function ingestScan(raw) {
     }
     console.log("[picker.WM] grid: " + out.length + " ítems (" + names.join(", ") + ")")
     root.ensureThumbs(vids)
-    root.queueMasonry()
+    root.relayoutMasonry()
   }
 
   // Genera (una sola vez) un fotograma como miniatura para cada vídeo que no
@@ -414,7 +407,7 @@ function ingestScan(raw) {
     var cmds = []
     for (var i = 0; i < videos.length; i++) {
       cmds.push("f=" + root.shq(videos[i].path) + "; t=" + root.shq(videos[i].thumb)
-        + "; [ -f \"$t\" ] && echo \"SKIP \"$t || { echo \"WANT \"$t; ffmpeg -y -loglevel error -ss 0.5 -i \"$f\""
+        + "; [ -f \"$t\" ] && printf 'SKIP %s\\n' \"$t\" || { printf 'WANT %s\\n' \"$t\"; ffmpeg -y -loglevel error -ss 0.5 -i \"$f\""
         + " -frames:v 1 -vf \"scale=200:-2\" \"$t\" >/dev/null 2>&1; }")
     }
     if (!cmds.length) return
@@ -597,11 +590,11 @@ function ingestScan(raw) {
       "st=" + root.shq(root.videoStateFile) + "; "
       + "[ -f \"$st\" ] || exit 0; "
       + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
-      + "pgrep -f '^mpvpaper' >/dev/null && exit 0; "
+      + "pgrep -f '^mpvpaper .*madmasx[.]wallpaper-picker/ipc' >/dev/null && { echo RESTORED; exit 0; }; "
       + "mkdir -p " + root.shq(root.stateHome) + "/omarchy/plugins/madmasx.wallpaper-picker; "
       + "mkdir -p " + root.shq(root.ipcDir) + "; "
       + "exec 9> \"$st.lock\"; flock -n 9 || exit 0; "
-      + "pgrep -f '^mpvpaper' >/dev/null && exit 0; "
+      + "pgrep -f '^mpvpaper .*madmasx[.]wallpaper-picker/ipc' >/dev/null && { echo RESTORED; exit 0; }; "
       + "IFS=$'\\t' read -r mon path snd img < \"$st\"; "
       + "[ -n \"$mon\" ] || exit 0; "
       + "cur=$(readlink -f " + root.shq(root.currentBgLink) + " 2>/dev/null || true); "
@@ -619,23 +612,30 @@ function ingestScan(raw) {
       + "rm -f \"$sock\"; "
       + "EGL_PLATFORM=wayland mpvpaper -f -o \"$o --input-ipc-server=$sock\" \"$mon\" \"$path\" >/dev/null 2>&1 & n=$((n+1)); "
       + "done < \"$st\"; "
+      + "[ \"$n\" -gt 0 ] && echo RESTORED; "
       + "echo '[picker.WM] vídeos restaurados: '\"$n\""]
     restoreProc.running = true
   }
 
   Process {
     id: restoreProc
+    property bool restored: false
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: console.log("" + (text || "").split("\n").join(" | "))
+      onStreamFinished: {
+        var t = String(text || "")
+        restoreProc.restored = t.indexOf("RESTORED") !== -1
+        if (t.trim() !== "") console.log("" + t.split("\n").join(" | "))
+      }
     }
     onExited: function(code) {
-      console.log("[picker.WM] restore exit=" + code)
-      if (code === 0) {
+      console.log("[picker.WM] restore exit=" + code + " restored=" + restoreProc.restored)
+      if (code === 0 && restoreProc.restored) {
         root.applyVideoActive = true
         root.pausedNow = {}
-        Qt.callLater(root.evalCover)
+        if (root.hasLiveVideo) Qt.callLater(root.evalCover)
       }
+      restoreProc.restored = false
     }
   }
 
@@ -688,12 +688,12 @@ function ingestScan(raw) {
     id: coverTimer
     interval: 1500
     repeat: true
-    running: root.applyVideoActive && root.autoPause
+    running: root.hasLiveVideo && root.autoPause
     onTriggered: root.evalCover()
   }
 
   function evalCover() {
-    if (!root.applyVideoActive || !root.autoPause) return
+    if (!root.hasLiveVideo || !root.autoPause) return
     if (coverDataProc.running) return
     coverDataProc.running = true
   }
@@ -897,14 +897,6 @@ function ingestScan(raw) {
     onLoadFailed: root.applyAutoPauseState(true)
   }
 
-  Timer {
-    id: autoPauseSync
-    interval: 2000
-    repeat: true
-    running: true
-    onTriggered: autoPauseView.reload()
-  }
-
   Process {
     id: autoPauseSaveProc
     onExited: root.autoPauseWriting = false
@@ -960,7 +952,7 @@ function ingestScan(raw) {
       // Al reaplicar, el estado de pausa anterior ya no es válido: que el
       // siguiente ciclo de evalCover reevalúe desde cero.
       root.pausedNow = {}
-      if (root.applyVideoActive) Qt.callLater(root.evalCover)
+      if (root.hasLiveVideo) Qt.callLater(root.evalCover)
     }
   }
 
@@ -988,12 +980,6 @@ function ingestScan(raw) {
   // (bug upstream con toplevels). Se usa zenity como proceso externo, que
   // además libera el foco de teclado del panel mientras está abierto.
 
-  // Escapa el texto traducido antes de incrustarlo en un argumento de zenity:
-  // comillas y barras invertidas romperían la línea de comandos.
-  function zenityArg(text) {
-    return String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"')
-  }
-
   function openImportDialog() {
     if (root.importDialogActive) return
     root.importDialogActive = true
@@ -1002,10 +988,11 @@ function ingestScan(raw) {
     console.log("[picker.WM] importar: abriendo zenity en " + root.themeDir)
     importDialogProc.command = ["bash", "-c",
       "d=" + root.shq(root.themeDir) + "; [ -d \"$d\" ] || d=$HOME; "
-      + "zenity --file-selection --title=\"" + root.zenityArg(strings.t("import.title")) + "\" "
-      + "--file-filter=\"" + root.zenityArg(strings.t("import.images")) + " | *.jpg *.jpeg *.png *.gif *.bmp *.webp\" "
-      + "--file-filter=\"" + root.zenityArg(strings.t("import.videos")) + " | *.mkv *.mp4 *.webm *.avi\" "
-      + "--file-filter=\"" + root.zenityArg(strings.t("import.all")) + " | *\" "
+      + "zenity --file-selection "
+      + "--title=" + root.shq(strings.t("import.title")) + " "
+      + "--file-filter=" + root.shq(strings.t("import.images") + " | *.jpg *.jpeg *.png *.gif *.bmp *.webp") + " "
+      + "--file-filter=" + root.shq(strings.t("import.videos") + " | *.mkv *.mp4 *.webm *.avi") + " "
+      + "--file-filter=" + root.shq(strings.t("import.all") + " | *") + " "
       + "--filename=\"$d/\""]
     importDialogProc.running = true
   }
@@ -1057,7 +1044,7 @@ function ingestScan(raw) {
       + "if [ -f \"$st\" ]; then "
       + "while IFS=$'\\t' read -r vmon vpath vsnd vimg; do "
       + "{ [ \"$vpath\" = \"$p\" ] || [ \"$vpath\" = \"$live\" ]; } && { "
-      + "vm=$(printf '%s' \"$vmon\" | sed 's/[][^$.*/]/\\\\&/g'); "
+      + "vm=$(printf '%s' \"$vmon\" | sed 's/[][\\\\^$.*+?(){}|\\/]/\\\\&/g'); "
       + "pkill -9 -f \"^mpvpaper .*madmasx[.]wallpaper-picker/ipc.* $vm /\" 2>/dev/null; "
       + "rm -f " + root.shq(root.ipcDir) + "/$(printf '%s' \"$vmon\" | tr -c 'A-Za-z0-9._-' '_').sock; "
       + "echo '[picker.WM] vídeo borrado: '\"$vmon\"''; }; "
@@ -1112,15 +1099,15 @@ function ingestScan(raw) {
   // La paleta se adapta al tema activo (Omarchy), así que el panel encaja con
   // el escritorio en cualquier tema. Solo el rojo de DELETE es fijo: es un
   // color destructivo, no existe equivalente en los temas.
-  readonly property string dBg: Color.popups.background
+  readonly property color dBg: Color.popups.background
   readonly property color dSurface: Util.alpha(Color.foreground, 0.04)
   readonly property color dSurfaceHi: Util.alpha(Color.foreground, 0.08)
-  readonly property string dAccent: Color.accent
-  readonly property string dText: Color.popups.text
-  readonly property string dMuted: Color.muted
-  readonly property string dDanger: "#ef4444"
-  readonly property string dSuccess: "#22c55e"
-  readonly property string dBorder: Color.popups.border
+  readonly property color dAccent: Color.accent
+  readonly property color dText: Color.popups.text
+  readonly property color dMuted: Color.muted
+  readonly property color dDanger: "#ef4444"
+  readonly property color dSuccess: "#22c55e"
+  readonly property color dBorder: Color.popups.border
   readonly property color dAccentGlow: Util.alpha(Color.accent, 0.35)
   readonly property color dDangerGlow: Util.alpha("#ef4444", 0.35)
   // Solo para el desplegable de monitor: el fondo del tema puede venir
@@ -1168,14 +1155,13 @@ function ingestScan(raw) {
 
   function queueMasonry() {
     masonryTimer.restart()
-    root.relayoutMasonry()
   }
 
   function setFilter(kind) {
     if (root.filterKind === kind) return
     root.filterKind = kind
     root.currentIndex = -1
-    root.queueMasonry()
+    root.relayoutMasonry()
   }
 
   // Lista de temas instalados (sistema + usuario) para OTHER THEMES.
@@ -1649,7 +1635,7 @@ function ingestScan(raw) {
                             width: 2
                             color: Util.alpha(root.dAccent,
                               (cell.globalIndex === root.currentIndex) ? 0.40
-                                : (tileHover.hovered ? 0.24 : 0))
+                                : (tileHover.containsMouse ? 0.24 : 0))
                           }
                         }
 
@@ -1659,17 +1645,17 @@ function ingestScan(raw) {
                           id: tile
                           anchors.fill: parent
                           radius: 12
-                          color: tileHover.hovered ? root.dSurfaceHi : root.dSurface
+                          color: tileHover.containsMouse ? root.dSurfaceHi : root.dSurface
                           border {
                             width: 1
                             color: (cell.globalIndex === root.currentIndex)
                               ? root.dAccent
-                              : (tileHover.hovered ? Util.alpha(root.dText, 0.2) : root.dBorder)
+                              : (tileHover.containsMouse ? Util.alpha(root.dText, 0.2) : root.dBorder)
                           }
                           clip: true
                           property bool broken: false
                           property bool selected: cell.globalIndex === root.currentIndex
-                          property real lift: tileHover.hovered ? -3 : 0
+                          property real lift: tileHover.containsMouse ? -3 : 0
                           Behavior on lift { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                           // Pequeño salto al pasar el ratón, como el mockup.
@@ -1686,6 +1672,8 @@ function ingestScan(raw) {
                               source: modelData.kind === "video"
                                 ? (modelData.thumb ? Util.fileUrl(modelData.thumb) : "")
                                 : Util.fileUrl(modelData.path)
+                              sourceSize.width: 400
+                              cache: true
                               fillMode: Image.PreserveAspectCrop
                               asynchronous: true
                               visible: false
@@ -1694,8 +1682,8 @@ function ingestScan(raw) {
                                 if (status === Image.Error) tile.broken = true
                                 else if (status === Image.Ready) {
                                   tile.broken = false
-                                  var sw = shot.sourceSize.width
-                                  var sh = shot.sourceSize.height
+                                  var sw = shot.implicitWidth
+                                  var sh = shot.implicitHeight
                                   if (sw > 0 && sh > 0) {
                                     var r = sw / sh
                                     if (Math.abs(r - (modelData.ar || 0)) > 0.02) {
@@ -1995,7 +1983,7 @@ function ingestScan(raw) {
                 height: 40
                 radius: 8
                 color: root.currentIndex >= 0
-                  ? (applyMouse.hovered ? Qt.lighter(root.dAccent, 1.1) : root.dAccent)
+                  ? (applyMouse.containsMouse ? Qt.lighter(root.dAccent, 1.1) : root.dAccent)
                   : Util.alpha(root.dAccent, 0.18)
                 Text {
                   anchors.centerIn: parent
@@ -2022,8 +2010,8 @@ function ingestScan(raw) {
                 Layout.horizontalStretchFactor: 3
                 height: 40
                 radius: 8
-                color: importMouse.hovered ? root.dSurface : "transparent"
-                border { color: importMouse.hovered ? root.dText : root.dBorder; width: 1 }
+                color: importMouse.containsMouse ? root.dSurface : "transparent"
+                border { color: importMouse.containsMouse ? root.dText : root.dBorder; width: 1 }
                 Text {
                   anchors.centerIn: parent
                   text: strings.t("action.import")
@@ -2050,10 +2038,10 @@ function ingestScan(raw) {
                 radius: 8
                 color: !root.currentRemovable
                   ? "transparent"
-                  : (deleteMouse.hovered ? root.dDanger : Util.alpha(root.dDanger, 0.10))
+                  : (deleteMouse.containsMouse ? root.dDanger : Util.alpha(root.dDanger, 0.10))
                 border {
                   color: root.currentRemovable
-                    ? (deleteMouse.hovered ? root.dDanger : Util.alpha(root.dDanger, 0.25))
+                    ? (deleteMouse.containsMouse ? root.dDanger : Util.alpha(root.dDanger, 0.25))
                     : Util.alpha(root.dDanger, 0.30)
                   width: 1
                 }
@@ -2066,7 +2054,7 @@ function ingestScan(raw) {
                   textFormat: Text.PlainText
                   color: !root.currentRemovable
                     ? Util.alpha(root.dDanger, 0.5)
-                    : (deleteMouse.hovered ? Color.background : root.dDanger)
+                    : (deleteMouse.containsMouse ? Color.background : root.dDanger)
                 }
                 MouseArea {
                   id: deleteMouse
@@ -2387,6 +2375,15 @@ function ingestScan(raw) {
           if (root.pendingRemove !== "") root.pendingRemove = ""
           else root.close()
           event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          if (root.pendingRemove !== "") {
+            var p = root.pendingRemove
+            root.pendingRemove = ""
+            root.removeItem(p)
+          } else if (root.currentIndex >= 0) {
+            root.applySelected()
+          }
+          event.accepted = true
         }
       }
     }
@@ -2409,8 +2406,7 @@ function ingestScan(raw) {
     Qt.callLater(root.maybeRestoreVideo)
     console.log("[picker.WM] listo, fondos=" + root.themeDir)
     console.log("[picker.WM] tema: " + root.themeName
-      + " | bg=" + root.bg + " fg=" + root.fg + " accent=" + root.accent
-      + " muted=" + root.muted + " scrim=" + root.scrimColor
-      + " selTile=" + root.selectedTileColor)
+      + " | bg=" + root.dBg + " fg=" + root.dText + " accent=" + root.dAccent
+      + " muted=" + root.dMuted + " scrim=" + root.scrimColor)
   }
 }
