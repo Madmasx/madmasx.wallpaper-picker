@@ -14,7 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 uDotColor;
     vec4 uSignalColor;
     vec4 uAccentColor;
-    vec4 uClick0; // xy = mapUv pos, z = age, w = active
+    vec4 uClick0; // xy = mapUv*vec2(2,1) pos, z = age, w = active
     vec4 uClick1;
 
     // 8-byte aligned vec2s
@@ -35,7 +35,6 @@ float hash12(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
-// Distance from point p to segment ab, plus closest parameter t in [0,1]
 vec2 distToSeg(vec2 p, vec2 a, vec2 b) {
     vec2 pa = p - a;
     vec2 ba = b - a;
@@ -48,31 +47,25 @@ vec2 quadBezier(vec2 a, vec2 c, vec2 b, float t) {
     return u * u * a + 2.0 * u * t * c + t * t * b;
 }
 
-// Evaluates one glowing signal arc between city A and city B.
-// Returns vec3(baseArc, signalPacket, arrivalRing)
+// Optical glowing Bezier signal arc between city A and city B
 vec3 evalArc(vec2 p, vec2 a, vec2 b, float archHeight, float phase, float duration) {
     vec2 mid = (a + b) * 0.5;
-    vec2 dir = b - a;
-    float span = length(dir);
-    // Arch upward (negative y in top-down map coordinates)
-    vec2 ctrl = mid + vec2(0.0, -archHeight * (0.28 + 0.35 * span));
-
-    // Quick bounding-box reject for GPU speed
-    vec2 bmin = min(min(a, b), ctrl) - vec2(0.04);
-    vec2 bmax = max(max(a, b), ctrl) + vec2(0.04);
-    float ring = 0.0;
+    float span = length(b - a);
+    vec2 ctrl = mid + vec2(0.0, -archHeight * (0.28 + 0.36 * span));
 
     float cycle = fract(uTime * uSpeed / duration + phase);
-    // Travel during [0.0, 0.72], arrival pulse during [0.72, 1.0]
     float travelT = clamp(cycle / 0.72, 0.0, 1.0);
     float arriveT = clamp((cycle - 0.72) / 0.28, 0.0, 1.0);
 
+    float ring = 0.0;
     if (arriveT > 0.0 && arriveT < 1.0) {
         float db = length(p - b);
-        float rr = arriveT * 0.032;
-        ring = exp(-pow((db - rr) / 0.0032, 2.0)) * (1.0 - arriveT) * (1.0 - arriveT);
+        float rr = arriveT * 0.036;
+        ring = (1.0 / (1.0 + pow((db - rr) / 0.0028, 2.0))) * pow(1.0 - arriveT, 2.0);
     }
 
+    vec2 bmin = min(min(a, b), ctrl) - vec2(0.035);
+    vec2 bmax = max(max(a, b), ctrl) + vec2(0.035);
     if (p.x < bmin.x || p.x > bmax.x || p.y < bmin.y || p.y > bmax.y) {
         return vec3(0.0, 0.0, ring);
     }
@@ -92,16 +85,19 @@ vec3 evalArc(vec2 p, vec2 a, vec2 b, float archHeight, float phase, float durati
         prev = cur;
     }
 
-    float baseArc = exp(-minD * 420.0) * 0.28 + exp(-minD * 140.0) * 0.07;
+    // Optical inverse-square arc filament
+    float baseArc = (1.0 / (1.0 + minD * minD * 180000.0)) * 0.26
+                  + (1.0 / (1.0 + minD * minD * 22000.0)) * 0.06;
 
     float packet = 0.0;
     if (cycle < 0.76) {
         float distBehind = travelT - bestT;
-        if (distBehind >= -0.02 && distBehind <= 0.26) {
+        if (distBehind >= -0.02 && distBehind <= 0.28) {
             float trail = distBehind >= 0.0
-                ? exp(-distBehind * 14.0)
-                : exp(-abs(distBehind) * 90.0);
-            float core = exp(-minD * 520.0) * 1.45 + exp(-minD * 160.0) * 0.55;
+                ? exp(-distBehind * 12.5)
+                : exp(-abs(distBehind) * 95.0);
+            float core = (1.0 / (1.0 + minD * minD * 260000.0)) * 1.55
+                       + (1.0 / (1.0 + minD * minD * 28000.0)) * 0.45;
             float fadeEnds = smoothstep(0.0, 0.06, travelT) * smoothstep(0.76, 0.68, cycle);
             packet = core * trail * fadeEnds;
         }
@@ -112,24 +108,25 @@ vec3 evalArc(vec2 p, vec2 a, vec2 b, float archHeight, float phase, float durati
 
 float cityBeacon(vec2 p, vec2 c, float phase) {
     float d = length(p - c);
-    float dotCore = smoothstep(0.0055, 0.0018, d);
-    float halo = exp(-d * 110.0) * 0.55;
-    float pulse = 0.65 + 0.35 * sin(uTime * 2.4 + phase * 6.2831);
-    return (dotCore * 1.15 + halo * pulse);
+    float core = smoothstep(0.0052, 0.0016, d) * 1.2;
+    float halo = (1.0 / (1.0 + d * d * 18000.0)) * 0.55;
+    float pulse = 0.65 + 0.35 * sin(uTime * 2.2 + phase * 6.2831);
+    float ringR = fract(uTime * 0.35 + phase) * 0.022;
+    float ring = exp(-pow((d - ringR) / 0.0018, 2.0)) * (1.0 - ringR / 0.022) * 0.35;
+    return core + halo * pulse + ring;
 }
 
 float clickRadar(vec4 clk, vec2 p) {
     if (clk.w < 0.5) return 0.0;
     float d = length(p - clk.xy);
-    float r = clk.z * 0.22;
-    float ring = exp(-pow((d - r) / 0.012, 2.0)) * exp(-clk.z * 1.4);
-    return ring;
+    float r = clk.z * 0.24;
+    return (1.0 / (1.0 + pow((d - r) / 0.009, 2.0))) * exp(-clk.z * 1.35);
 }
 
 void main() {
     float aspect = uResolution.x / max(1.0, uResolution.y);
-    // Fit 2:1 world map cleanly inside screen with slight breathing margin
     vec2 uv = qt_TexCoord0;
+    vec2 px = uv * uResolution;
     vec2 centered = uv - 0.5;
     float mapAspect = 2.0;
     vec2 mapUv;
@@ -139,16 +136,20 @@ void main() {
         mapUv = vec2(centered.x / 0.94 + 0.5, centered.y * (mapAspect / aspect) / 0.94 + 0.5);
     }
 
-    // Subtle dark radial vignette backdrop
-    float vig = 1.0 - dot(centered * 1.15, centered * 1.15);
-    vec3 bg = uBackground.rgb * (0.82 + 0.28 * clamp(vig, 0.0, 1.0));
+    // Subtle deep radial vignette backdrop
+    float vig = 1.0 - dot(centered * 1.12, centered * 1.12);
+    vec3 bg = uBackground.rgb * (0.80 + 0.30 * clamp(vig, 0.0, 1.0));
 
-    // Faint latitude/longitude graticule
+    // Subtle longitude/latitude graticule
     vec2 grat = abs(fract(mapUv * vec2(12.0, 6.0) + 0.5) - 0.5);
-    float gridLine = (smoothstep(0.008, 0.0, grat.x) + smoothstep(0.008, 0.0, grat.y)) * 0.035;
-    vec3 col = bg + uDotColor.rgb * gridLine;
+    float gridLine = (smoothstep(0.007, 0.0, grat.x) + smoothstep(0.007, 0.0, grat.y)) * 0.032;
+    vec3 energy = uDotColor.rgb * gridLine;
 
-    // Dotted world map inside [0,1]x[0,1]
+    // Gentle horizontal radar scan wave sweeping across the globe
+    float sweepX = fract(uTime * 0.065);
+    float sweepDist = mod(sweepX - mapUv.x + 1.0, 1.0);
+    float radarSweep = smoothstep(0.0, 0.015, sweepDist) * exp(-sweepDist * 14.0) * 0.45;
+
     if (mapUv.x >= 0.0 && mapUv.x <= 1.0 && mapUv.y >= 0.0 && mapUv.y <= 1.0) {
         vec2 gridDims = vec2(uDotDensity * 2.0, uDotDensity);
         vec2 cell = floor(mapUv * gridDims);
@@ -156,40 +157,34 @@ void main() {
         vec2 sampleUv = (cell + 0.5) / gridDims;
         float land = texture(uWorldMask, sampleUv).a;
 
-        // Circular dot inside each grid cell
         float r = length(local);
-        float dotMask = smoothstep(0.36, 0.16, r);
+        float dotMask = smoothstep(0.36, 0.14, r);
 
-        // Subtle ambient shimmer across continents
         float h = hash12(cell);
-        float shimmer = 0.72 + 0.28 * sin(uTime * 1.4 + h * 18.0 + sampleUv.x * 5.0);
+        float shimmer = 0.72 + 0.28 * sin(uTime * 1.3 + h * 18.0 + sampleUv.x * 5.0);
 
-        // Cursor glow boost on nearby dots
         float cursorBoost = 0.0;
         if (uMousePresence > 0.01) {
             float dm = length((sampleUv - uMouse) * vec2(2.0, 1.0));
-            cursorBoost = exp(-dm * dm * 26.0) * uMousePresence;
+            cursorBoost = (1.0 / (1.0 + dm * dm * 28.0)) * exp(-dm * dm * 4.0) * uMousePresence;
         }
 
-        // Radar click pings
         float ping = clickRadar(uClick0, sampleUv * vec2(2.0, 1.0))
                    + clickRadar(uClick1, sampleUv * vec2(2.0, 1.0));
 
         if (land > 0.35) {
-            vec3 dCol = mix(uDotColor.rgb, uAccentColor.rgb, clamp(cursorBoost * 0.9 + ping * 0.8, 0.0, 1.0));
-            float brightness = (0.42 * shimmer + cursorBoost * 0.85 + ping * 0.95);
-            col += dCol * dotMask * brightness;
+            vec3 dCol = mix(uDotColor.rgb, uAccentColor.rgb, clamp(cursorBoost * 0.85 + ping * 0.85 + radarSweep * 0.5, 0.0, 1.0));
+            float brightness = 0.44 * shimmer + radarSweep * 0.48 + cursorBoost * 0.90 + ping * 0.95;
+            energy += dCol * dotMask * brightness;
         } else {
-            // Very faint ocean micro-dots
-            float oceanDot = smoothstep(0.16, 0.06, r) * (0.045 + ping * 0.22);
-            col += uDotColor.rgb * oceanDot;
+            float oceanDot = smoothstep(0.15, 0.05, r) * (0.04 + radarSweep * 0.07 + ping * 0.20);
+            energy += uDotColor.rgb * oceanDot;
         }
     }
 
-    // Work in 2:1 metric coordinates p so arcs & circles are circular, not stretched
     vec2 p = mapUv * vec2(2.0, 1.0);
 
-    // 13 major world hub cities (in 2:1 metric space)
+    // 13 major world hub cities
     vec2 SF  = vec2(0.160 * 2.0, 0.290);
     vec2 MEX = vec2(0.225 * 2.0, 0.392);
     vec2 NY  = vec2(0.294 * 2.0, 0.274);
@@ -204,7 +199,6 @@ void main() {
     vec2 TYO = vec2(0.888 * 2.0, 0.302);
     vec2 SYD = vec2(0.920 * 2.0, 0.688);
 
-    // 10 animated signal arcs between cities
     vec3 arcs = vec3(0.0);
     arcs += evalArc(p, SF,  LON, 0.45, 0.00, 4.6);
     arcs += evalArc(p, NY,  FRA, 0.42, 0.17, 4.1);
@@ -217,11 +211,10 @@ void main() {
     arcs += evalArc(p, BOM, TYO, 0.35, 0.24, 4.2);
     arcs += evalArc(p, LON, LAG, 0.26, 0.85, 3.6);
 
-    col += uSignalColor.rgb * arcs.x * (0.75 + 0.35 * uGlow);
-    col += mix(uSignalColor.rgb, vec3(1.0), clamp(arcs.y * 0.55, 0.0, 0.85)) * arcs.y * (0.9 + 0.5 * uGlow);
-    col += uAccentColor.rgb * arcs.z * (1.1 + 0.4 * uGlow);
+    energy += uSignalColor.rgb * arcs.x * (0.80 + 0.35 * uGlow);
+    energy += mix(uSignalColor.rgb, vec3(1.0), clamp(arcs.y * 0.50, 0.0, 0.80)) * arcs.y * (0.95 + 0.45 * uGlow);
+    energy += uAccentColor.rgb * arcs.z * (1.15 + 0.4 * uGlow);
 
-    // City beacons
     float beacons = 0.0;
     beacons += cityBeacon(p, SF,  0.1);
     beacons += cityBeacon(p, MEX, 0.2);
@@ -237,11 +230,15 @@ void main() {
     beacons += cityBeacon(p, TYO, 1.2);
     beacons += cityBeacon(p, SYD, 1.3);
 
-    col += mix(uAccentColor.rgb, vec3(1.0), 0.35) * min(beacons, 1.6) * 0.78;
+    energy += mix(uAccentColor.rgb, vec3(1.0), 0.35) * min(beacons, 1.65) * 0.82;
 
-    // Subtle radar ping rings on click
     float pRing = clickRadar(uClick0, p) + clickRadar(uClick1, p);
-    col += uAccentColor.rgb * pRing * 0.65;
+    energy += uAccentColor.rgb * pRing * 0.70;
 
-    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0) * qt_Opacity;
+    // Luminance-preserving rolloff + anti-banding dither
+    float luma = dot(energy, vec3(0.2126, 0.7152, 0.0722));
+    vec3 mapped = energy * ((luma / (1.0 + luma * 0.42)) / max(luma, 1e-5));
+    float dither = (hash12(px + fract(uTime) * 19.0) - 0.5) / 255.0;
+
+    fragColor = vec4(clamp(bg + mapped + dither, 0.0, 1.0), 1.0) * qt_Opacity;
 }

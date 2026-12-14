@@ -56,10 +56,18 @@ Item {
     mipmap: true
   }
 
-  FrameAnimation {
+  property real _lastMs: 0.0
+  readonly property bool _boostFps: ghRoot.interactive && (ghRoot._ptrInside || ghRoot._age0 < 2.2 || ghRoot._age1 < 2.2)
+
+  Timer {
     running: ghRoot.visible && !ghRoot.paused && ghRoot.width > 0 && ghRoot.height > 0
+    repeat: true
+    interval: !ghRoot.interactive ? 66 : (ghRoot._boostFps ? 16 : 33)
+    onRunningChanged: ghRoot._lastMs = running ? Date.now() : 0.0
     onTriggered: {
-      var dt = Math.min(0.05, Math.max(0.001, frameTime))
+      var now = Date.now()
+      var dt = ghRoot._lastMs > 0 ? Math.min(0.08, Math.max(0.004, (now - ghRoot._lastMs) / 1000.0)) : 0.033
+      ghRoot._lastMs = now
       ghRoot._time += dt
 
       var follow = 1.0 - Math.exp(-dt / 0.09)

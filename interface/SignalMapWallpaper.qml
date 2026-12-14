@@ -66,10 +66,18 @@ Item {
     smooth: true
   }
 
-  FrameAnimation {
+  property real _lastMs: 0.0
+  readonly property bool _boostFps: smRoot.interactive && (smRoot._ptrInside || smRoot._age0 < 4.0 || smRoot._age1 < 4.0)
+
+  Timer {
     running: smRoot.visible && !smRoot.paused && smRoot.width > 0 && smRoot.height > 0
+    repeat: true
+    interval: !smRoot.interactive ? 66 : (smRoot._boostFps ? 16 : 33)
+    onRunningChanged: smRoot._lastMs = running ? Date.now() : 0.0
     onTriggered: {
-      var dt = smRoot._clamp(frameTime, 0.001, 0.05)
+      var now = Date.now()
+      var dt = smRoot._lastMs > 0 ? Math.min(0.08, Math.max(0.004, (now - smRoot._lastMs) / 1000.0)) : 0.033
+      smRoot._lastMs = now
       smRoot._time += dt
 
       var follow = 1.0 - Math.exp(-dt / 0.09)

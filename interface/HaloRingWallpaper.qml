@@ -37,10 +37,18 @@ Item {
     haloRoot._pulseActive = true
   }
 
-  FrameAnimation {
+  property real _lastMs: 0.0
+  readonly property bool _boostFps: haloRoot.interactive && (haloRoot._ptrInside || haloRoot._pulseActive)
+
+  Timer {
     running: haloRoot.visible && !haloRoot.paused && haloRoot.width > 0 && haloRoot.height > 0
+    repeat: true
+    interval: !haloRoot.interactive ? 66 : (haloRoot._boostFps ? 16 : 33)
+    onRunningChanged: haloRoot._lastMs = running ? Date.now() : 0.0
     onTriggered: {
-      var dt = Math.min(0.05, Math.max(0.001, frameTime))
+      var now = Date.now()
+      var dt = haloRoot._lastMs > 0 ? Math.min(0.08, Math.max(0.004, (now - haloRoot._lastMs) / 1000.0)) : 0.033
+      haloRoot._lastMs = now
       haloRoot._time += dt
 
       var follow = 1.0 - Math.exp(-dt / 0.1)

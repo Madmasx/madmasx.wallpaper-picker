@@ -41,10 +41,18 @@ Item {
     dmRoot._ripCursor = (idx + 1) % 3
   }
 
-  FrameAnimation {
+  property real _lastMs: 0.0
+  readonly property bool _boostFps: dmRoot.interactive && (dmRoot._ptrInside || dmRoot._age0 < 3.0 || dmRoot._age1 < 3.0 || dmRoot._age2 < 3.0)
+
+  Timer {
     running: dmRoot.visible && !dmRoot.paused && dmRoot.width > 0 && dmRoot.height > 0
+    repeat: true
+    interval: !dmRoot.interactive ? 66 : (dmRoot._boostFps ? 16 : 33)
+    onRunningChanged: dmRoot._lastMs = running ? Date.now() : 0.0
     onTriggered: {
-      var dt = Math.min(0.05, Math.max(0.001, frameTime))
+      var now = Date.now()
+      var dt = dmRoot._lastMs > 0 ? Math.min(0.08, Math.max(0.004, (now - dmRoot._lastMs) / 1000.0)) : 0.033
+      dmRoot._lastMs = now
       dmRoot._time += dt
 
       if (dmRoot.autoRipple > 0) {
