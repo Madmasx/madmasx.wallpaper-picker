@@ -62,6 +62,8 @@ Item {
   readonly property bool hasActiveShader: Object.keys(root.shaderMap || {}).length > 0
   readonly property var hostShellScreen: QsWindow.window ? QsWindow.window.screen : null
   readonly property string hostScreenName: root.hostShellScreen ? String(root.hostShellScreen.name || "") : ""
+  readonly property bool isPrimaryBar: Quickshell.screens.length <= 1
+    || (root.hostScreenName !== "" && root.hostScreenName === Quickshell.screens[0].name)
 
   readonly property var builtInShaders: [
     {
@@ -1114,9 +1116,9 @@ function ingestScan(raw) {
   // estado para que no vuelva a tapar el nuevo fondo.
   Timer {
     id: videoWatchTimer
-    interval: 3000
+    interval: 4000
     repeat: true
-    running: root.applyVideoActive
+    running: root.applyVideoActive && root.isPrimaryBar
     onTriggered: root.watchBaseBackground()
   }
 
@@ -1153,9 +1155,32 @@ function ingestScan(raw) {
   // ese monitor se pausa vía el socket IPC de mpv; al despejarse se reanuda.
   // El vídeo no se mata: se pausa, así que volver es instantáneo.
 
+  // Evento-driven: reacciona a cambios reales de ventanas/workspaces en Hyprland
+  // con debounce de 250ms (0 procesos/s en reposo), más un fallback lento de 15s.
+  Timer {
+    id: coverDebounce
+    interval: 250
+    repeat: false
+    onTriggered: root.evalCover()
+  }
+
+  Connections {
+    target: Hyprland
+    enabled: (root.hasLiveVideo || root.hasActiveShader) && root.autoPause
+    function onRawEvent(event) {
+      var n = event ? String(event.name || "") : ""
+      if (n === "workspace" || n === "workspacev2" || n === "focusedmon"
+          || n === "openwindow" || n === "closewindow" || n === "movewindow"
+          || n === "movewindowv2" || n === "fullscreen" || n === "changefloatingmode"
+          || n === "togglespecialworkspace" || n === "activewindow") {
+        coverDebounce.restart()
+      }
+    }
+  }
+
   Timer {
     id: coverTimer
-    interval: 1500
+    interval: 15000
     repeat: true
     running: (root.hasLiveVideo || root.hasActiveShader) && root.autoPause
     onTriggered: root.evalCover()
@@ -2455,7 +2480,7 @@ function ingestScan(raw) {
                                   backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05050a")
                                   ringRadius: 0.68
                                   interactive: false
-                                  paused: !root.opened || !visible
+                                  paused: !root.opened || !visible || (!tileHover.containsMouse && !tile.selected)
                                 }
                                 DotMatrixWallpaper {
                                   anchors.fill: parent
@@ -2466,7 +2491,7 @@ function ingestScan(raw) {
                                   shape: modelData.shapeType !== undefined ? modelData.shapeType : 0
                                   cellPx: 8
                                   interactive: false
-                                  paused: !root.opened || !visible
+                                  paused: !root.opened || !visible || (!tileHover.containsMouse && !tile.selected)
                                 }
                                 GlyphHorizonWallpaper {
                                   anchors.fill: parent
@@ -2478,7 +2503,7 @@ function ingestScan(raw) {
                                   mode: modelData.shapeType !== undefined ? modelData.shapeType : 0
                                   cellPx: 9
                                   interactive: false
-                                  paused: !root.opened || !visible
+                                  paused: !root.opened || !visible || (!tileHover.containsMouse && !tile.selected)
                                 }
                                 SignalMapWallpaper {
                                   anchors.fill: parent
@@ -2491,7 +2516,7 @@ function ingestScan(raw) {
                                   speed: 1.15
                                   glow: 1.1
                                   interactive: false
-                                  paused: !root.opened || !visible
+                                  paused: !root.opened || !visible || (!tileHover.containsMouse && !tile.selected)
                                 }
                               }
                             }
@@ -3311,7 +3336,7 @@ function ingestScan(raw) {
 
   onThemeNameChanged: {
     console.log("[picker.WM] themeName='" + root.themeName + "'")
-    if (root.themeName) Qt.callLater(root.scan)
+    if (root.themeName && root.opened) Qt.callLater(root.scan)
   }
 
   onPanelScreenChanged: if (root.opened) Qt.callLater(root.positionCard)
@@ -3319,15 +3344,10 @@ function ingestScan(raw) {
   Component.onCompleted: {
     themeNameView.reload()
     shaderStateView.reload()
-    root.refreshMonitors()
-    root.scan()
-    root.readCurrent()
-    root.resumePausedOnStart()
-    root.loadThemeList()
-    Qt.callLater(root.maybeRestoreVideo)
-    console.log("[picker.WM] listo, fondos=" + root.themeDir + " hostScreen=" + (root.hostScreenName || "none"))
-    console.log("[picker.WM] tema: " + root.themeName
-      + " | bg=" + root.dBg + " fg=" + root.dText + " accent=" + root.dAccent
-      + " muted=" + root.dMuted + " scrim=" + root.scrimColor)
+    if (root.isPrimaryBar) {
+      root.resumePausedOnStart()
+      Qt.callLater(root.maybeRestoreVideo)
+    }
+    console.log("[picker.WM] listo, fondos=" + root.themeDir + " hostScreen=" + (root.hostScreenName || "none") + " primary=" + root.isPrimaryBar)
   }
 }

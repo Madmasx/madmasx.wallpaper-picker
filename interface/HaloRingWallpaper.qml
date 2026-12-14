@@ -13,8 +13,8 @@ Item {
   property bool paused: false
   property bool interactive: true
 
-  property real _time: 0.0
-  property real _orbit: 0.0
+  property real _time: 2.5
+  property real _orbit: 0.9
   property real _ptrX: 0.0
   property real _ptrY: 0.0
   property bool _ptrInside: false
@@ -77,7 +77,13 @@ Item {
   }
 
   ShaderEffect {
-    anchors.fill: parent
+    // 0.7x internal resolution: ~51% fewer GPU pixels, visually identical for smooth optical glow
+    readonly property real renderScale: haloRoot.interactive ? 0.7 : 1.0
+    width: Math.max(1, Math.round(parent.width * renderScale))
+    height: Math.max(1, Math.round(parent.height * renderScale))
+    anchors.centerIn: parent
+    scale: 1.0 / renderScale
+    smooth: true
     fragmentShader: Qt.resolvedUrl("shaders/haloring.frag.qsb")
 
     property color uBackground: haloRoot.backgroundColor

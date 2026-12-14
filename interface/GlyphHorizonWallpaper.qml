@@ -15,7 +15,7 @@ Item {
   property bool paused: false
   property bool interactive: true
 
-  property real _time: 0.0
+  property real _time: 2.5
   property real _ptrX: 0.5
   property real _ptrY: 0.5
   property bool _ptrInside: false
