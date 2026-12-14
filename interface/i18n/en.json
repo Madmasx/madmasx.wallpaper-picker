@@ -4,23 +4,30 @@
   "theme.other": "OTHER THEMES",
 
   "filter.all": { "one": "ALL (%1)", "other": "ALL (%1)" },
-  "filter.videos": "VIDEOS",
-  "filter.images": "IMAGES",
+  "filter.videos": "VIDEOS (%1)",
+  "filter.images": "IMAGES (%1)",
+  "filter.shaders": "SHADERS (%1)",
   "kind.videos": "videos",
   "kind.images": "images",
+  "kind.shaders": "shaders",
+  "search.placeholder": "Search…",
 
   "empty.none": "No wallpapers for [%1]",
   "empty.noneHint": "Import one with IMPORT and it will be used in this theme.",
   "empty.filtered": "No %1 in [%2]",
+  "empty.search": "No results for \"%1\"",
 
   "display.label": "DISPLAY · PER MONITOR",
+  "display.all": "ALL MONITORS",
   "action.apply": "APPLY",
   "action.import": "IMPORT",
   "action.delete": "DELETE",
-  "auto.on": "AUTO",
-  "auto.off": "OFF",
+  "action.random": "RANDOM",
+  "auto.on": "AUTO-PAUSE: ON",
+  "auto.off": "AUTO-PAUSE: OFF",
   "sound.on": "♪ ON",
   "sound.off": "♪ OFF",
+  "badge.active": "ACTIVE",
   "footer.credit": "BY MADMASX",
   "footer.ready": "ENGINE READY",
 
@@ -30,6 +37,7 @@
   "delete.confirm": "DELETE",
 
   "status.video": "▶ Wallpaper active on %1",
+  "status.shader": "✦ Shader active on %1",
   "status.image": "Background: %1",
   "status.none": "Nothing applied yet",
 

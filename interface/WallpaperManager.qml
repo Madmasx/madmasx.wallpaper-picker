@@ -36,16 +36,110 @@ Item {
   property var images: []
   property var themeList: []
   property string filterKind: "all"
-  readonly property int visibleCount: {
+  property string searchQuery: ""
+  property var visibleIndices: []
+  readonly property int videoCount: {
     var c = 0
     for (var i = 0; i < root.images.length; i++)
-      if (root.filterKind === "all" || root.images[i].kind === root.filterKind) c++
+      if (root.images[i].kind === "video") c++
+    return c
+  }
+  readonly property int imageCount: {
+    var c = 0
+    for (var i = 0; i < root.images.length; i++)
+      if (root.images[i].kind === "image") c++
+    return c
+  }
+  readonly property int shaderCount: {
+    var c = 0
+    for (var i = 0; i < root.images.length; i++)
+      if (root.images[i].kind === "shader") c++
+    return c
+  }
+  property var shaderMap: ({})
+  readonly property string shaderStateFile: root.stateHome
+    + "/omarchy/plugins/madmasx.wallpaper-picker/shaders.json"
+  readonly property bool hasActiveShader: Object.keys(root.shaderMap || {}).length > 0
+  readonly property bool isPrimaryHost: !!root.bar && !!root.bar.screen
+    && Quickshell.screens.length > 0 && root.bar.screen === Quickshell.screens[0]
+
+  readonly property var builtInShaders: [
+    {
+      path: "shader:orb:cyber",
+      name: "Orb · Violet Cyber",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "orb",
+      color1: "#9c43fe",
+      color2: "#4cc2e9",
+      color3: "#101499",
+      backgroundColor: "#05050a",
+      themeSync: false
+    },
+    {
+      path: "shader:orb:theme",
+      name: "Orb · Omarchy Theme",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "orb",
+      color1: "#9c43fe",
+      color2: "#4cc2e9",
+      color3: "#101499",
+      backgroundColor: "#05050a",
+      themeSync: true
+    },
+    {
+      path: "shader:orb:solar",
+      name: "Orb · Solar Flare",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "orb",
+      color1: "#ff6b35",
+      color2: "#f7c948",
+      color3: "#7a1026",
+      backgroundColor: "#080405",
+      themeSync: false
+    },
+    {
+      path: "shader:orb:emerald",
+      name: "Orb · Emerald Matrix",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "orb",
+      color1: "#10b981",
+      color2: "#06b6d4",
+      color3: "#064e3b",
+      backgroundColor: "#030807",
+      themeSync: false
+    }
+  ]
+  readonly property int visibleCount: {
+    var q = root.searchQuery.trim().toLowerCase()
+    var c = 0
+    for (var i = 0; i < root.images.length; i++) {
+      var it = root.images[i]
+      if (root.filterKind !== "all" && it.kind !== root.filterKind) continue
+      if (q && it.name.toLowerCase().indexOf(q) === -1) continue
+      c++
+    }
     return c
   }
   property var monitors: []
+  readonly property var monitorModel: root.monitors.length > 1
+    ? root.monitors.concat(["*"])
+    : root.monitors
   property string currentMonitor: ""
   property int currentIndex: -1
   property string activeBackground: ""
+  property string appliedPath: ""
   property bool applyVideoActive: false
   property bool videoSoundActive: false
   // Qué vídeo está realmente en pantalla (no el que esté seleccionado en la
@@ -89,11 +183,14 @@ Item {
   // misma alpha que usan los otros scrims (menu/polkit/lock: 0.5).
   readonly property color scrimColor: Util.alpha(Color.background, 0.5)
 
-  readonly property string statusText: root.applyVideoActive
-    ? strings.t("status.video").arg(root.currentMonitor || "?")
-    : (root.activeBackground
-        ? strings.t("status.image").arg(root.baseName(root.activeBackground))
-        : strings.t("status.none"))
+  readonly property string statusText: root.hasActiveShader
+    ? strings.t("status.shader").arg(Object.keys(root.shaderMap).join(", "))
+    : (root.applyVideoActive
+        ? strings.t("status.video").arg(root.currentMonitor === "*"
+            ? strings.t("display.all") : (root.currentMonitor || "?"))
+        : (root.activeBackground
+            ? strings.t("status.image").arg(root.baseName(root.activeBackground))
+            : strings.t("status.none")))
 
   // Alterna el audio del vídeo en pantalla. Se hace por el socket IPC de mpv
   // (aid auto/no): antes se mataba y relanzaba mpvpaper, y el monitor se
@@ -215,13 +312,17 @@ Item {
   function syncVideoState(raw) {
     var lines = String(raw || "").split("\n").filter(function(l) { return l.trim() !== "" })
     var chosen = null
+    var lastEntry = null
     for (var i = lines.length - 1; i >= 0; i--) {
       var f = lines[i].split("\t")
+      if (f.length >= 2 && f[1] && !lastEntry) lastEntry = f
       if (f.length >= 3 && f[1] && root.isVideoPath(f[1])) {
         chosen = f
         break
       }
     }
+    if (lastEntry) root.appliedPath = String(lastEntry[1])
+    else root.appliedPath = ""
     if (chosen) {
       var nextPath = String(chosen[1])
       var changed = root.activeVideoPath !== nextPath
@@ -239,8 +340,26 @@ Item {
 
   function shq(s) { return "'" + String(s || "").replace(/'/g, "'\\''") + "'" }
   function baseName(p) { return String(p || "").split("/").pop() }
+  function displayName(name) {
+    var s = String(name || "")
+    var dot = s.lastIndexOf(".")
+    return dot > 0 ? s.slice(0, dot) : s
+  }
+  function isItemActive(item) {
+    if (!item || !item.path) return false
+    if (item.kind === "shader") {
+      var sm = root.shaderMap || {}
+      for (var mk in sm) {
+        if (sm[mk] && sm[mk].path === item.path) return true
+      }
+      return false
+    }
+    var ref = root.applyVideoActive ? root.appliedPath : root.activeBackground
+    if (!ref) return false
+    return item.path === ref || item.name === root.baseName(ref)
+  }
   function isRemovable(item) {
-    if (!item || !item.path || !root.themeName) return false
+    if (!item || !item.path || !root.themeName || item.kind === "shader") return false
     var p = String(item.path)
     return p.indexOf(root.userBgDir + "/") === 0
       || p.indexOf(root.themeUserDir + "/") === 0
@@ -310,6 +429,10 @@ Item {
   function close() {
     root.opened = false
     root.pendingRemove = ""
+    if (root.searchQuery !== "") {
+      root.searchQuery = ""
+      root.relayoutMasonry()
+    }
     console.log("[picker.WM] close()")
   }
 
@@ -383,6 +506,23 @@ function ingestScan(raw) {
       out.push(item)
       if (isVideo) vids.push(item)
       names.push(name)
+    }
+    for (var si = 0; si < root.builtInShaders.length; si++) {
+      var sh = root.builtInShaders[si]
+      out.push({
+        path: sh.path,
+        name: sh.name,
+        ext: sh.ext,
+        kind: sh.kind,
+        thumb: "",
+        ar: sh.ar,
+        shaderId: sh.shaderId,
+        color1: sh.color1,
+        color2: sh.color2,
+        color3: sh.color3,
+        backgroundColor: sh.backgroundColor,
+        themeSync: sh.themeSync
+      })
     }
     // Conserva la selección por nombre: tras un reescaneo los índices cambian,
     // así que se re-resuelve currentIndex sobre el nuevo grid.
@@ -498,7 +638,8 @@ function ingestScan(raw) {
       for (var i = 0; i < arr.length; i++) if (arr[i].name) list.push(String(arr[i].name))
     } catch (e) {}
     root.monitors = list
-    if (!root.currentMonitor || list.indexOf(root.currentMonitor) === -1)
+    if (!root.currentMonitor || (root.currentMonitor !== "*" && list.indexOf(root.currentMonitor) === -1)
+        || (root.currentMonitor === "*" && list.length <= 1))
       root.currentMonitor = list.length ? list[0] : ""
   }
 
@@ -507,80 +648,200 @@ function ingestScan(raw) {
   function applySelected() {
     var item = root.currentIndex >= 0 ? root.images[root.currentIndex] : null
     if (!item) return
-    if (item.kind === "video") applyVideo(item)
+    if (item.kind === "shader") applyShader(item)
+    else if (item.kind === "video") applyVideo(item)
     else applyImage(item)
   }
 
+  FileView {
+    id: shaderStateView
+    path: root.shaderStateFile
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.loadShaderState(text())
+    onLoadFailed: root.shaderMap = ({})
+  }
+
+  Process {
+    id: shaderSaveProc
+  }
+
+  function loadShaderState(raw) {
+    try {
+      var parsed = JSON.parse(String(raw || "{}"))
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        root.shaderMap = parsed
+        if (root.hasActiveShader && root.autoPause) Qt.callLater(root.evalCover)
+        return
+      }
+    } catch (e) {}
+    root.shaderMap = ({})
+  }
+
+  function saveShaderState(mapObj) {
+    root.shaderMap = mapObj
+    var keys = Object.keys(mapObj || {})
+    if (!keys.length) {
+      shaderSaveProc.command = ["bash", "-c", "rm -f " + root.shq(root.shaderStateFile)]
+    } else {
+      var jsonStr = JSON.stringify(mapObj)
+      shaderSaveProc.command = ["bash", "-c",
+        "f=" + root.shq(root.shaderStateFile) + "; mkdir -p \"$(dirname \"$f\")\"; "
+        + "printf '%s' " + root.shq(jsonStr) + " > \"$f.tmp\" && mv \"$f.tmp\" \"$f\""]
+    }
+    shaderSaveProc.running = true
+  }
+
+  function clearShadersFor(targets) {
+    var cur = root.shaderMap || {}
+    var changed = false
+    var next = {}
+    for (var k in cur) {
+      if (targets.indexOf(k) !== -1) changed = true
+      else next[k] = cur[k]
+    }
+    if (changed) root.saveShaderState(next)
+  }
+
+  function applyShader(item) {
+    var targets = root.targetMonitors()
+    if (!targets.length) {
+      console.warn("[picker.WM] sin monitor para shader")
+      return
+    }
+    var next = {}
+    var cur = root.shaderMap || {}
+    for (var k in cur) next[k] = cur[k]
+    var killSteps = []
+    for (var i = 0; i < targets.length; i++) {
+      var m = targets[i]
+      next[m] = {
+        path: item.path,
+        name: item.name,
+        shaderId: item.shaderId || "orb",
+        color1: item.color1 || "#9c43fe",
+        color2: item.color2 || "#4cc2e9",
+        color3: item.color3 || "#101499",
+        backgroundColor: item.backgroundColor || "#05050a",
+        themeSync: !!item.themeSync
+      }
+      killSteps.push(
+        "m=" + root.shq(m) + "; " + root.killMon(m) + "; "
+        + "rm -f " + root.shq(root.monSocket(m)) + "; "
+        + "if [ -f \"$st\" ]; then awk -F'\t' -v m=\"$m\" 'NF>=3 && $1!=m' \"$st\" > \"$st.tmp\" && mv \"$st.tmp\" \"$st\"; fi"
+      )
+    }
+    root.saveShaderState(next)
+    applyProc.command = ["bash", "-c",
+      "st=" + root.shq(root.videoStateFile) + "; "
+      + killSteps.join("; ") + "; "
+      + "if [ -f \"$st\" ] && [ ! -s \"$st\" ]; then rm -f \"$st\"; echo DOWN; fi"]
+    applyProc.running = true
+    if (root.autoPause) Qt.callLater(root.evalCover)
+    console.log("[picker.WM] shader " + item.name + " → " + targets.join(", "))
+  }
+
+  function applyRandom() {
+    var pool = root.visibleIndices
+    if (!pool || !pool.length) return
+    var pick = pool[Math.floor(Math.random() * pool.length)]
+    if (pool.length > 1 && pick === root.currentIndex) {
+      var pos = pool.indexOf(pick)
+      pick = pool[(pos + 1) % pool.length]
+    }
+    root.currentIndex = pick
+    root.applySelected()
+  }
+
+  function targetMonitors() {
+    if (root.currentMonitor === "*") return root.monitors.slice()
+    return root.currentMonitor ? [root.currentMonitor] : []
+  }
+
   function applyImage(item) {
-    var m = root.currentMonitor
-    if (!m) {
+    var targets = root.targetMonitors()
+    if (!targets.length) {
       console.warn("[picker.WM] sin monitor para la imagen")
       return
     }
-    var ipc = "--input-ipc-server=" + root.monSocket(m)
-    var opts = "no-audio panscan=1.0 image-display-duration=inf load-scripts=no " + ipc
+    root.clearShadersFor(targets)
     root.applyVideoActive = true
+    root.appliedPath = item.path
     root.activeVideoPath = ""
     root.activeVideoMonitor = ""
     root.activeVideoHasAudio = false
+    var steps = []
+    for (var i = 0; i < targets.length; i++) {
+      var m = targets[i]
+      var sock = root.monSocket(m)
+      var opts = "no-audio panscan=1.0 image-display-duration=inf load-scripts=no --input-ipc-server=" + sock
+      steps.push(
+        "m=" + root.shq(m) + "; " + root.killMon(m) + "; "
+        + "rm -f " + root.shq(sock) + "; "
+        + "t=\"$st.tmp\"; : > \"$t\"; "
+        + "[ -f \"$st\" ] && awk -F'\t' -v m=\"$m\" 'NF>=3 && $1!=m' \"$st\" >> \"$t\"; "
+        + "printf '%s\\t%s\\t%s\\t%s\\n' \"$m\" " + root.shq(item.path) + " 0 \"$b\" >> \"$t\"; "
+        + "mv \"$t\" \"$st\"; "
+        + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(opts) + " \"$m\" " + root.shq(item.path) + " >/dev/null 2>&1 &"
+      )
+    }
     applyProc.command = ["bash", "-c",
-      "m=" + root.shq(m) + "; " + root.killMon(m) + "; "
-      + "st=" + root.shq(root.videoStateFile) + "; "
+      "st=" + root.shq(root.videoStateFile) + "; "
       + "mkdir -p " + root.shq(root.stateHome) + "/omarchy/plugins/madmasx.wallpaper-picker; "
       + "mkdir -p " + root.shq(root.ipcDir) + "; "
-      + "rm -f " + root.shq(root.monSocket(m)) + "; "
       + "b=$(readlink -f " + root.shq(root.currentBgLink) + " 2>/dev/null || true); "
-      + "t=\"$st.tmp\"; : > \"$t\"; "
-      + "[ -f \"$st\" ] && awk -F'\t' -v m=\"$m\" 'NF>=3 && $1!=m' \"$st\" >> \"$t\"; "
-      + "printf '%s\\t%s\\t%s\\t%s\\n' \"$m\" " + root.shq(item.path) + " 0 \"$b\" >> \"$t\"; "
-      + "mv \"$t\" \"$st\"; "
       + "if grep -qs 0x10de /sys/class/drm/card*/device/vendor 2>/dev/null && grep -qsE '0x8086|0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null && [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then "
       + "export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; "
       + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
-      + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(opts) + " \"$m\" "
-      + root.shq(item.path) + " >/dev/null 2>&1 & echo UP"]
+      + steps.join(" ") + " echo UP"]
     applyProc.running = true
-    console.log("[picker.WM] imagen por monitor: " + item.path + " → " + m
-      + " (el resto de monitores intacto)")
+    console.log("[picker.WM] imagen → " + targets.join(", "))
   }
 
   function applyVideo(item) {
-    if (!root.currentMonitor) {
+    var targets = root.targetMonitors()
+    if (!targets.length) {
       console.warn("[picker.WM] sin monitor para mpvpaper")
       return
     }
+    root.clearShadersFor(targets)
     root.applyVideoActive = true
-    var m = root.currentMonitor
+    root.appliedPath = item.path
     var audioOpt = root.videoSoundActive ? "loop" : "no-audio loop"
     var soundFlag = root.videoSoundActive ? 1 : 0
-    //El socket IPC permite pausar el vídeo sin matarlo (ver pausa automática)
-    var ipc = "--input-ipc-server=" + root.monSocket(m)
-    // load-scripts=no: evita que mpv-mpris registre el wallpaper como un
-    // reproductor MPRIS (el widget de media lo mostraba como "reproduciendo").
-    var mpvOpts = audioOpt + " load-scripts=no " + ipc
+    var steps = []
+    for (var i = 0; i < targets.length; i++) {
+      var m = targets[i]
+      var sock = root.monSocket(m)
+      // Si se aplica a todos los monitores, solo el primero reproduce audio para no duplicarlo.
+      var monAudio = (i === 0) ? audioOpt : "no-audio loop"
+      var monFlag = (i === 0) ? soundFlag : 0
+      var mpvOpts = monAudio + " load-scripts=no --input-ipc-server=" + sock
+      steps.push(
+        "m=" + root.shq(m) + "; " + root.killMon(m) + "; "
+        + "rm -f " + root.shq(sock) + "; "
+        + "t=\"$st.tmp\"; : > \"$t\"; "
+        + "[ -f \"$st\" ] && awk -F'\t' -v m=\"$m\" 'NF>=3 && $1!=m' \"$st\" >> \"$t\"; "
+        + "printf '%s\\t%s\\t%s\\t%s\\n' \"$m\" " + root.shq(item.path) + " " + monFlag + " \"$b\" >> \"$t\"; "
+        + "mv \"$t\" \"$st\"; "
+        + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(mpvOpts) + " \"$m\" " + root.shq(item.path) + " >/dev/null 2>&1 &"
+      )
+    }
     applyProc.command = ["bash", "-c",
-      "m=" + root.shq(m) + "; " + root.killMon(m) + "; "
-      + "st=" + root.shq(root.videoStateFile) + "; "
+      "st=" + root.shq(root.videoStateFile) + "; "
       + "mkdir -p " + root.shq(root.stateHome) + "/omarchy/plugins/madmasx.wallpaper-picker; "
       + "mkdir -p " + root.shq(root.ipcDir) + "; "
-      + "rm -f " + root.shq(root.monSocket(m)) + "; "
       + "b=$(readlink -f " + root.shq(root.currentBgLink) + " 2>/dev/null || true); "
-      + "t=\"$st.tmp\"; : > \"$t\"; "
-      + "[ -f \"$st\" ] && awk -F'\t' -v m=\"$m\" 'NF>=3 && $1!=m' \"$st\" >> \"$t\"; "
-      + "printf '%s\\t%s\\t%s\\t%s\\n' \"$m\" " + root.shq(item.path) + " "
-      + soundFlag + " \"$b\" >> \"$t\"; "
-      + "mv \"$t\" \"$st\"; "
       + "if grep -qs 0x10de /sys/class/drm/card*/device/vendor 2>/dev/null && grep -qsE '0x8086|0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null && [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then "
       + "export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; "
       + "systemctl --user stop owed.service >/dev/null 2>&1 || true; "
-      + "EGL_PLATFORM=wayland mpvpaper -f -o " + root.shq(mpvOpts) + " \"$m\" "
-      + root.shq(item.path) + " >/dev/null 2>&1 & echo UP"]
+      + steps.join(" ") + " echo UP"]
     applyProc.running = true
     root.activeVideoPath = item.path
-    root.activeVideoMonitor = m
+    root.activeVideoMonitor = targets[0]
     root.probeAudio(item.path)
-    console.log("[picker.WM] vídeo vivo: " + item.path + " en " + m + " · " + audioOpt)
-    console.log("[picker.WM] vídeos persistentes (se relanzan al iniciar sesión)")
+    console.log("[picker.WM] vídeo vivo: " + item.path + " en " + targets.join(", ") + " · " + audioOpt)
   }
 
   // Relanza mecánicamente los vídeo wallpapers al arrancar la sesión, si no
@@ -688,12 +949,12 @@ function ingestScan(raw) {
     id: coverTimer
     interval: 1500
     repeat: true
-    running: root.hasLiveVideo && root.autoPause
+    running: (root.hasLiveVideo || root.hasActiveShader) && root.autoPause
     onTriggered: root.evalCover()
   }
 
   function evalCover() {
-    if (!root.hasLiveVideo || !root.autoPause) return
+    if ((!root.hasLiveVideo && !root.hasActiveShader) || !root.autoPause) return
     if (coverDataProc.running) return
     coverDataProc.running = true
   }
@@ -762,14 +1023,23 @@ function ingestScan(raw) {
     if (!mons.length) return
     if (!Array.isArray(clients)) clients = []
 
-    //Monitores con vídeo según el estado
+    //Monitores con vídeo o shader según el estado
     var withVideo = {}
+    var isVideoMon = {}
     var lines = String(parts[2] || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
       var ln = lines[i].trim()
       if (!ln) continue
-      var mon = ln.split("\t")[0]
-      if (mon) withVideo[mon] = true
+      var cols = ln.split("\t")
+      var mon = cols[0]
+      if (mon && cols.length >= 2 && root.isVideoPath(cols[1])) {
+        withVideo[mon] = true
+        isVideoMon[mon] = true
+      }
+    }
+    var sm = root.shaderMap || {}
+    for (var smon in sm) {
+      if (sm[smon]) withVideo[smon] = true
     }
 
     var next = {}
@@ -816,7 +1086,7 @@ function ingestScan(raw) {
       }
       var covered = root.rectUnionArea(rects) >= 0.9 * mArea
       next[name] = covered
-      if (root.pausedNow[name] !== covered) changes.push([name, covered])
+      if (isVideoMon[name] && root.pausedNow[name] !== covered) changes.push([name, covered])
     }
     root.pausedNow = next
     if (changes.length) root.sendPauses(changes)
@@ -1119,8 +1389,8 @@ function ingestScan(raw) {
   // La altura de cada celda sale de su relación de aspecto real (item.ar), que
   // el delegate rellena cuando la miniatura termina de cargar.
   property int masonryCols: 3
-  property real masonryWidth: 584
-  property real masonryColW: 188
+  property real masonryWidth: 574
+  property real masonryColW: 184
   property var masonry: []
 
   function relayoutMasonry() {
@@ -1129,20 +1399,36 @@ function ingestScan(raw) {
     var colW = Math.floor((root.masonryWidth - gap * (cols - 1)) / cols)
     var buckets = []
     var heights = []
+    var vis = []
+    var q = root.searchQuery.trim().toLowerCase()
     for (var i = 0; i < cols; i++) { buckets.push([]); heights.push(0) }
     for (var n = 0; n < root.images.length; n++) {
       var it = root.images[n]
       if (root.filterKind !== "all" && it.kind !== root.filterKind) continue
+      if (q && it.name.toLowerCase().indexOf(q) === -1) continue
       var ar = (it && it.ar > 0.2) ? it.ar : 1.7778
       var h = colW / ar + 26
       var shortest = 0
       for (var c = 1; c < cols; c++) if (heights[c] < heights[shortest]) shortest = c
       it.__idx = n            // índice global: el masonry reordena, la
       buckets[shortest].push(it)  // selección debe usar el índice real
+      vis.push(n)
       heights[shortest] += h + gap
     }
+    root.visibleIndices = vis
     root.masonryColW = colW
     root.masonry = buckets
+  }
+
+  function stepSelection(delta) {
+    var vis = root.visibleIndices
+    if (!vis || !vis.length) return
+    var pos = vis.indexOf(root.currentIndex)
+    if (pos < 0) root.currentIndex = vis[0]
+    else {
+      var next = Math.max(0, Math.min(vis.length - 1, pos + delta))
+      root.currentIndex = vis[next]
+    }
   }
 
   // Agrupa las actualizaciones de aspecto para no reconstruir el grid por cada
@@ -1191,6 +1477,58 @@ function ingestScan(raw) {
     }
   }
 
+  // ---------- fondos shader nativos (WlrLayer.Background) ----------
+  // Un PanelWindow en capa Background por cada monitor con shader activo.
+  // Solo lo instancia el host primario para evitar ventanas duplicadas en
+  // configuraciones multi-monitor.
+  Variants {
+    model: root.isPrimaryHost ? Quickshell.screens : []
+
+    PanelWindow {
+      id: shaderBgWin
+      required property var modelData
+      readonly property var cfg: (root.shaderMap && modelData && modelData.name)
+        ? root.shaderMap[modelData.name] : null
+
+      visible: !!cfg
+      screen: modelData
+      anchors { top: true; bottom: true; left: true; right: true }
+      color: cfg
+        ? (cfg.themeSync ? Color.background : (cfg.backgroundColor || "#05050a"))
+        : "#000000"
+      WlrLayershell.namespace: "madmasx-wallpaper-shader"
+      WlrLayershell.layer: WlrLayer.Background
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      exclusionMode: ExclusionMode.Ignore
+
+      OrbWallpaper {
+        anchors.fill: parent
+        visible: !!shaderBgWin.cfg
+        color1: shaderBgWin.cfg
+          ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
+          : "#9c43fe"
+        color2: shaderBgWin.cfg
+          ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
+          : "#4cc2e9"
+        color3: shaderBgWin.cfg
+          ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
+          : "#101499"
+        backgroundColor: shaderBgWin.cfg
+          ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
+          : "#05050a"
+        size: 0.92
+        hoverIntensity: 1.0
+        trail: 1.0
+        rotateOnHover: true
+        followCursor: true
+        clickPulse: true
+        intro: true
+        paused: !shaderBgWin.visible
+          || (root.autoPause && shaderBgWin.modelData && root.pausedNow[shaderBgWin.modelData.name] === true)
+      }
+    }
+  }
+
   // ---------- ventana del panel ----------
 
   PanelWindow {
@@ -1211,7 +1549,7 @@ function ingestScan(raw) {
       sequence: "Escape"
       // Mientras el diálogo de borrado está abierto, el keyCatcher se encarga
       // de cancelarlo; si no, este atajo cierra el panel.
-      enabled: root.opened && root.pendingRemove === "" && !themeMenu.visible
+      enabled: root.opened && root.pendingRemove === "" && !themeMenu.visible && !searchInput.activeFocus
       onActivated: root.close()
     }
 
@@ -1496,7 +1834,7 @@ function ingestScan(raw) {
                 }
                 Text {
                   Layout.alignment: Qt.AlignVCenter
-                  text: strings.t("filter.videos")
+                  text: strings.t("filter.videos").arg(I18n.formatNumber(root.videoCount))
                   font.pixelSize: 10
                   font.weight: Font.DemiBold
                   font.letterSpacing: 1.2
@@ -1543,7 +1881,7 @@ function ingestScan(raw) {
                 }
                 Text {
                   Layout.alignment: Qt.AlignVCenter
-                  text: strings.t("filter.images")
+                  text: strings.t("filter.images").arg(I18n.formatNumber(root.imageCount))
                   font.pixelSize: 10
                   font.weight: Font.DemiBold
                   font.letterSpacing: 1.2
@@ -1558,7 +1896,137 @@ function ingestScan(raw) {
               }
             }
 
+            // SHADERS
+            Rectangle {
+              height: 30
+              radius: 8
+              width: shaderFilterRow.implicitWidth + 20
+              color: root.filterKind === "shader" ? root.dSurface : "transparent"
+              border { color: root.filterKind === "shader" ? root.dBorder : "transparent"; width: 1 }
+              RowLayout {
+                id: shaderFilterRow
+                anchors.centerIn: parent
+                spacing: 5
+                Text {
+                  Layout.alignment: Qt.AlignVCenter
+                  text: "✦"
+                  font.pixelSize: 11
+                  textFormat: Text.PlainText
+                  color: root.filterKind === "shader" ? root.dAccent : root.dMuted
+                }
+                Text {
+                  Layout.alignment: Qt.AlignVCenter
+                  text: strings.t("filter.shaders").arg(I18n.formatNumber(root.shaderCount))
+                  font.pixelSize: 10
+                  font.weight: Font.DemiBold
+                  font.letterSpacing: 1.1
+                  textFormat: Text.PlainText
+                  color: root.filterKind === "shader" ? root.dAccent : root.dMuted
+                }
+              }
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.setFilter("shader")
+              }
+            }
+
             Item { Layout.fillWidth: true }
+
+            // Búsqueda rápida
+            Rectangle {
+              id: searchBox
+              Layout.preferredWidth: 146
+              height: 30
+              radius: 8
+              color: root.dSurface
+              border {
+                color: searchInput.activeFocus ? root.dAccent : root.dBorder
+                width: 1
+              }
+
+              RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 9
+                anchors.rightMargin: 7
+                spacing: 6
+
+                Text {
+                  text: "󰍉"
+                  font.pixelSize: 12
+                  textFormat: Text.PlainText
+                  color: searchInput.activeFocus ? root.dAccent : root.dMuted
+                }
+
+                Item {
+                  Layout.fillWidth: true
+                  Layout.fillHeight: true
+
+                  Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    visible: searchInput.text.length === 0
+                    text: strings.t("search.placeholder")
+                    font.pixelSize: 11
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Util.alpha(root.dMuted, 0.7)
+                  }
+
+                  TextInput {
+                    id: searchInput
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    text: root.searchQuery
+                    color: root.dText
+                    selectionColor: Util.alpha(root.dAccent, 0.35)
+                    selectedTextColor: root.dText
+                    font.pixelSize: 11
+                    clip: true
+                    onTextChanged: {
+                      if (root.searchQuery !== text) {
+                        root.searchQuery = text
+                        root.relayoutMasonry()
+                      }
+                    }
+                    Keys.onEscapePressed: {
+                      if (text.length > 0) {
+                        text = ""
+                      } else {
+                        keyCatcher.forceActiveFocus()
+                      }
+                    }
+                    Keys.onReturnPressed: {
+                      keyCatcher.forceActiveFocus()
+                      if (root.currentIndex < 0 && root.visibleIndices.length > 0)
+                        root.currentIndex = root.visibleIndices[0]
+                    }
+                  }
+                }
+
+                Text {
+                  visible: root.searchQuery.length > 0
+                  text: "×"
+                  font.pixelSize: 13
+                  font.bold: true
+                  textFormat: Text.PlainText
+                  color: clearSearchMouse.containsMouse ? root.dText : root.dMuted
+                  MouseArea {
+                    id: clearSearchMouse
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                      searchInput.text = ""
+                      keyCatcher.forceActiveFocus()
+                    }
+                  }
+                }
+              }
+            }
           }
 
           // ---------- masonry ----------
@@ -1572,12 +2040,16 @@ function ingestScan(raw) {
               anchors.centerIn: parent
               width: parent.width - 40
               text: root.visibleCount === 0
-                ? (root.filterKind === "all"
-                    ? strings.t("empty.none").arg(root.themeName.trim())
-                      + "\n" + strings.t("empty.noneHint")
-                    : strings.t("empty.filtered")
-                        .arg(strings.t(root.filterKind === "video" ? "kind.videos" : "kind.images"))
-                        .arg(root.themeName.trim()))
+                ? (root.searchQuery.trim() !== ""
+                    ? strings.t("empty.search").arg(root.searchQuery.trim())
+                    : (root.filterKind === "all"
+                        ? strings.t("empty.none").arg(root.themeName.trim())
+                          + "\n" + strings.t("empty.noneHint")
+                        : strings.t("empty.filtered")
+                            .arg(strings.t(root.filterKind === "video"
+                              ? "kind.videos"
+                              : (root.filterKind === "shader" ? "kind.shaders" : "kind.images")))
+                            .arg(root.themeName.trim())))
                 : ""
               font.pixelSize: 11
               lineHeight: 1.4
@@ -1591,7 +2063,11 @@ function ingestScan(raw) {
               id: flick
               visible: root.visibleCount > 0
               anchors.fill: parent
-              contentWidth: width
+              topMargin: 6
+              bottomMargin: 6
+              leftMargin: 5
+              rightMargin: 5
+              contentWidth: width - leftMargin - rightMargin
               contentHeight: colRow.height
               clip: true
               boundsBehavior: Flickable.StopAtBounds
@@ -1599,7 +2075,7 @@ function ingestScan(raw) {
 
               Row {
                 id: colRow
-                width: flick.width
+                width: flick.contentWidth
                 spacing: 10
 
                 Repeater {
@@ -1669,16 +2145,19 @@ function ingestScan(raw) {
                               id: shot
                               anchors.fill: parent
                               anchors.margins: 1
-                              source: modelData.kind === "video"
-                                ? (modelData.thumb ? Util.fileUrl(modelData.thumb) : "")
-                                : Util.fileUrl(modelData.path)
+                              source: modelData.kind === "shader"
+                                ? ""
+                                : (modelData.kind === "video"
+                                    ? (modelData.thumb ? Util.fileUrl(modelData.thumb) : "")
+                                    : Util.fileUrl(modelData.path))
                               sourceSize.width: 400
                               cache: true
                               fillMode: Image.PreserveAspectCrop
                               asynchronous: true
                               visible: false
-                              layer.enabled: true
+                              layer.enabled: modelData.kind !== "shader"
                               onStatusChanged: {
+                                if (modelData.kind === "shader") return
                                 if (status === Image.Error) tile.broken = true
                                 else if (status === Image.Ready) {
                                   tile.broken = false
@@ -1695,6 +2174,28 @@ function ingestScan(raw) {
                               }
                             }
 
+                            // Vista previa viva del shader dentro de la tarjeta
+                            Loader {
+                              anchors.fill: parent
+                              anchors.margins: 1
+                              active: modelData.kind === "shader"
+                              visible: active
+                              sourceComponent: Item {
+                                clip: true
+                                OrbWallpaper {
+                                  anchors.fill: parent
+                                  color1: modelData.themeSync ? Color.accent : (modelData.color1 || "#9c43fe")
+                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
+                                  color3: modelData.themeSync ? Qt.darker(Color.accent, 2.2) : (modelData.color3 || "#101499")
+                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05050a")
+                                  size: 1.05
+                                  intro: false
+                                  interactive: false
+                                  paused: !root.opened
+                                }
+                              }
+                            }
+
                             // Máscara redondeada: mismo radio que la tarjeta
                             // (solo arriba; abajo lo cubre la barra de título).
                             Rectangle {
@@ -1706,16 +2207,33 @@ function ingestScan(raw) {
                               bottomRightRadius: 0
                               color: "white"
                               visible: false
-                              layer.enabled: true
+                              layer.enabled: modelData.kind !== "shader"
                             }
 
                             MultiEffect {
+                              visible: modelData.kind !== "shader"
                               anchors.fill: shot
                               source: shot
                               maskEnabled: true
                               maskSource: thumbMask
                               maskThresholdMin: 0.5
                               maskSpreadAtMin: 0.02
+                            }
+
+                            // Badge de shader (violeta/acento)
+                            Rectangle {
+                              visible: modelData.kind === "shader"
+                              anchors { top: parent.top; topMargin: 7; left: parent.left; leftMargin: 7 }
+                              width: 22; height: 22; radius: 6
+                              color: Util.alpha(root.dAccent, 0.25)
+                              border { color: Util.alpha(root.dAccent, 0.65); width: 1 }
+                              Text {
+                                anchors.centerIn: parent
+                                text: "✦"
+                                font.pixelSize: 11
+                                textFormat: Text.PlainText
+                                color: root.dAccent
+                              }
                             }
 
                             // Badge de tipo: imagen (ámbar) o vídeo (acento)
@@ -1773,6 +2291,35 @@ function ingestScan(raw) {
                               }
                             }
 
+                            // Badge de fondo actualmente aplicado
+                            Rectangle {
+                              visible: root.isItemActive(modelData)
+                              anchors { top: parent.top; topMargin: 7; right: parent.right; rightMargin: 7 }
+                              height: 20
+                              width: activeBadgeRow.implicitWidth + 12
+                              radius: 10
+                              color: Util.alpha(Color.background, 0.78)
+                              border { color: Util.alpha(root.dSuccess, 0.75); width: 1 }
+                              Row {
+                                id: activeBadgeRow
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Rectangle {
+                                  width: 6; height: 6; radius: 3
+                                  anchors.verticalCenter: parent.verticalCenter
+                                  color: root.dSuccess
+                                }
+                                Text {
+                                  text: strings.t("badge.active")
+                                  font.pixelSize: 8
+                                  font.weight: Font.Bold
+                                  font.letterSpacing: 0.8
+                                  textFormat: Text.PlainText
+                                  color: root.dSuccess
+                                }
+                              }
+                            }
+
                             // Vídeo sin miniatura
                             Rectangle {
                               visible: modelData.kind === "video" && tile.broken
@@ -1820,7 +2367,7 @@ function ingestScan(raw) {
                                 verticalCenter: parent.verticalCenter
                                 leftMargin: 10; rightMargin: 10
                               }
-                              text: cell.modelData.name
+                              text: root.displayName(cell.modelData.name)
                               font.pixelSize: 10
                               font.weight: tile.selected ? Font.DemiBold : Font.Normal
                               textFormat: Text.PlainText
@@ -1834,7 +2381,15 @@ function ingestScan(raw) {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentIndex = cell.globalIndex
+                            onClicked: {
+                              keyCatcher.forceActiveFocus()
+                              root.currentIndex = cell.globalIndex
+                            }
+                            onDoubleClicked: {
+                              keyCatcher.forceActiveFocus()
+                              root.currentIndex = cell.globalIndex
+                              root.applySelected()
+                            }
                           }
                         }
                       }
@@ -1885,12 +2440,12 @@ function ingestScan(raw) {
                   anchors.fill: parent
                   anchors.leftMargin: 2
                   anchors.rightMargin: 2
-                  model: root.monitors
-                  currentIndex: root.monitors.indexOf(root.currentMonitor)
+                  model: root.monitorModel
+                  currentIndex: root.monitorModel.indexOf(root.currentMonitor)
                   onActivated: root.currentMonitor = currentText
                   background: Rectangle { color: "transparent" }
                   contentItem: Text {
-                    text: monBox.displayText
+                    text: monBox.currentText === "*" ? strings.t("display.all") : monBox.displayText
                     textFormat: Text.PlainText
                     color: root.dText
                     font.pixelSize: 13
@@ -1900,25 +2455,25 @@ function ingestScan(raw) {
                     elide: Text.ElideRight
                   }
                   indicator: Item {
-                    implicitWidth: 11
-                    implicitHeight: 7
-                    width: 11
-                    height: 7
+                    implicitWidth: 12
+                    implicitHeight: 8
+                    width: 12
+                    height: 8
                     x: monBox.width - width - 14
                     y: (monBox.height - height) / 2
-                    // Chevron "v" con dos barras rotadas (sin depender de fuentes)
+                    // Chevron "⌄" simétrico con dos trazos que comparten vértice
                     Rectangle {
-                      width: 7; height: 1.6; color: root.dAccent
+                      width: 6.5; height: 1.6; radius: 0.8
+                      color: root.dAccent
+                      x: 0.8; y: 3.2
                       rotation: 45
-                      x: 0; y: 2.4
-                      transformOrigin: Item.Left
                       antialiasing: true
                     }
                     Rectangle {
-                      width: 7; height: 1.6; color: root.dAccent
+                      width: 6.5; height: 1.6; radius: 0.8
+                      color: root.dAccent
+                      x: 4.4; y: 3.2
                       rotation: -45
-                      x: 4; y: 2.4
-                      transformOrigin: Item.Left
                       antialiasing: true
                     }
                   }
@@ -1954,7 +2509,7 @@ function ingestScan(raw) {
                     height: 32
                     highlighted: monBox.highlightedIndex === index
                     contentItem: Text {
-                      text: modelData
+                      text: modelData === "*" ? strings.t("display.all") : modelData
                       textFormat: Text.PlainText
                       color: highlighted ? root.dAccent : root.dText
                       font.pixelSize: 12
@@ -2072,39 +2627,96 @@ function ingestScan(raw) {
               Layout.fillWidth: true
               spacing: 10
 
-              // AUTO / OFF (pausa automática del vídeo)
+              // AUTO-PAUSA (pausa automática del vídeo)
               Rectangle {
                 Layout.fillWidth: true
-                height: 38
+                Layout.horizontalStretchFactor: 3
+                height: 36
                 radius: 8
-                color: root.autoPause ? root.dSurfaceHi : root.dSurface
-                border { color: root.autoPause ? root.dAccent : root.dBorder; width: 1 }
+                color: autoMouse.containsMouse
+                  ? root.dSurfaceHi
+                  : (root.autoPause ? Util.alpha(root.dAccent, 0.08) : root.dSurface)
+                border {
+                  color: root.autoPause
+                    ? root.dAccent
+                    : (autoMouse.containsMouse ? Util.alpha(root.dText, 0.25) : root.dBorder)
+                  width: 1
+                }
                 Text {
                   anchors.centerIn: parent
                   text: root.autoPause ? strings.t("auto.on") : strings.t("auto.off")
-                  font.pixelSize: 11
+                  font.pixelSize: 10
                   font.weight: Font.Bold
-                  font.letterSpacing: 1.5
+                  font.letterSpacing: 1.3
                   textFormat: Text.PlainText
                   color: root.autoPause ? root.dAccent : root.dMuted
                 }
                 MouseArea {
+                  id: autoMouse
                   anchors.fill: parent
+                  hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   onClicked: root.setAutoPause(!root.autoPause)
+                }
+              }
+
+              // ALEATORIO (elige y aplica un fondo al azar)
+              Rectangle {
+                Layout.fillWidth: true
+                Layout.horizontalStretchFactor: 2
+                height: 36
+                radius: 8
+                color: randomMouse.containsMouse && root.visibleCount > 0 ? root.dSurfaceHi : root.dSurface
+                border {
+                  color: randomMouse.containsMouse && root.visibleCount > 0 ? root.dAccent : root.dBorder
+                  width: 1
+                }
+                Row {
+                  anchors.centerIn: parent
+                  spacing: 6
+                  Text {
+                    text: "󰒟"
+                    font.pixelSize: 13
+                    textFormat: Text.PlainText
+                    color: root.visibleCount > 0
+                      ? (randomMouse.containsMouse ? root.dAccent : root.dText)
+                      : root.dMuted
+                  }
+                  Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: strings.t("action.random")
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1.3
+                    textFormat: Text.PlainText
+                    color: root.visibleCount > 0
+                      ? (randomMouse.containsMouse ? root.dAccent : root.dText)
+                      : root.dMuted
+                  }
+                }
+                MouseArea {
+                  id: randomMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  enabled: root.visibleCount > 0
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.applyRandom()
                 }
               }
 
               // Sonido del vídeo. Sólo conmuta si el fondo en pantalla tiene
               // audio; con un vídeo mudo o una imagen queda como preferencia.
               Rectangle {
-                width: 72
-                height: 38
+                width: 74
+                height: 36
                 radius: 8
                 color: root.videoSoundActive && root.soundAvailable
-                  ? Util.alpha(root.dSuccess, 0.10) : root.dSurface
+                  ? Util.alpha(root.dSuccess, soundMouse.containsMouse ? 0.18 : 0.10)
+                  : (soundMouse.containsMouse && root.soundAvailable ? root.dSurfaceHi : root.dSurface)
                 border {
-                  color: root.videoSoundActive && root.soundAvailable ? root.dSuccess : root.dBorder
+                  color: root.videoSoundActive && root.soundAvailable
+                    ? root.dSuccess
+                    : (soundMouse.containsMouse && root.soundAvailable ? Util.alpha(root.dText, 0.25) : root.dBorder)
                   width: 1
                 }
                 Text {
@@ -2112,13 +2724,15 @@ function ingestScan(raw) {
                   text: !root.soundAvailable
                     ? "♪ —"
                     : (root.videoSoundActive ? strings.t("sound.on") : strings.t("sound.off"))
-                  font.pixelSize: 11
+                  font.pixelSize: 10
                   font.weight: Font.Bold
                   textFormat: Text.PlainText
                   color: root.videoSoundActive && root.soundAvailable ? root.dSuccess : root.dMuted
                 }
                 MouseArea {
+                  id: soundMouse
                   anchors.fill: parent
+                  hoverEnabled: true
                   cursorShape: root.soundAvailable ? Qt.PointingHandCursor : Qt.ForbiddenCursor
                   onClicked: {
                     if (!root.soundAvailable) return
@@ -2129,20 +2743,23 @@ function ingestScan(raw) {
 
               // Rescanear
               Rectangle {
-                width: 44
-                height: 38
+                width: 40
+                height: 36
                 radius: 8
-                color: root.dSurface
-                border { color: root.dBorder; width: 1 }
+                color: refreshMouse.containsMouse ? root.dSurfaceHi : root.dSurface
+                border {
+                  color: refreshMouse.containsMouse ? Util.alpha(root.dText, 0.25) : root.dBorder
+                  width: 1
+                }
                 Item {
                   anchors.centerIn: parent
-                  width: 16
-                  height: 16
+                  width: 15
+                  height: 15
                   Image {
                     id: refreshSrc
                     anchors.fill: parent
                     source: Qt.resolvedUrl("icons/refresh.svg")
-                    sourceSize { width: 32; height: 32 }
+                    sourceSize { width: 30; height: 30 }
                     visible: false
                     smooth: true
                   }
@@ -2150,11 +2767,13 @@ function ingestScan(raw) {
                     anchors.fill: parent
                     source: refreshSrc
                     colorization: 1.0
-                    colorizationColor: root.dMuted
+                    colorizationColor: refreshMouse.containsMouse ? root.dText : root.dMuted
                   }
                 }
                 MouseArea {
+                  id: refreshMouse
                   anchors.fill: parent
+                  hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   onClicked: { root.scan(); root.readCurrent() }
                 }
@@ -2162,9 +2781,11 @@ function ingestScan(raw) {
             }
           }
 
-          // ---------- pie ----------
+          // ---------- pie compacto (estado + firma + enlaces) ----------
           RowLayout {
             Layout.fillWidth: true
+            spacing: 10
+
             Text {
               Layout.fillWidth: true
               text: root.statusText
@@ -2173,32 +2794,14 @@ function ingestScan(raw) {
               elide: Text.ElideRight
               color: root.dMuted
             }
-            Text {
-              text: strings.t("footer.ready")
-              font.pixelSize: 9
-              font.weight: Font.DemiBold
-              font.letterSpacing: 1
-              textFormat: Text.PlainText
-              color: root.dMuted
-            }
-          }
-
-          // ---------- firma ----------
-          // Crédito + enlaces. Se abren con xdg-open vía Util.execArgv (argv,
-          // sin shell) y las URLs son constantes, no datos de entrada.
-          RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: 2
-            spacing: 10
 
             Text {
-              Layout.fillWidth: true
               text: strings.t("footer.credit")
               font.pixelSize: 9
               font.weight: Font.DemiBold
-              font.letterSpacing: 1.2
+              font.letterSpacing: 1.1
               textFormat: Text.PlainText
-              color: Util.alpha(root.dText, 0.45)
+              color: Util.alpha(root.dText, 0.42)
             }
 
             Item {
@@ -2373,7 +2976,10 @@ function ingestScan(raw) {
       Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) {
           if (root.pendingRemove !== "") root.pendingRemove = ""
-          else root.close()
+          else if (root.searchQuery !== "") {
+            root.searchQuery = ""
+            root.relayoutMasonry()
+          } else root.close()
           event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
           if (root.pendingRemove !== "") {
@@ -2384,6 +2990,20 @@ function ingestScan(raw) {
             root.applySelected()
           }
           event.accepted = true
+        } else if (root.pendingRemove === "") {
+          if (event.key === Qt.Key_Left) {
+            root.stepSelection(-1); event.accepted = true
+          } else if (event.key === Qt.Key_Right) {
+            root.stepSelection(1); event.accepted = true
+          } else if (event.key === Qt.Key_Up) {
+            root.stepSelection(-root.masonryCols); event.accepted = true
+          } else if (event.key === Qt.Key_Down) {
+            root.stepSelection(root.masonryCols); event.accepted = true
+          } else if (event.key === Qt.Key_Delete && root.currentRemovable) {
+            root.confirmRemove(); event.accepted = true
+          } else if (event.key === Qt.Key_Slash) {
+            searchInput.forceActiveFocus(); event.accepted = true
+          }
         }
       }
     }
@@ -2398,6 +3018,7 @@ function ingestScan(raw) {
 
   Component.onCompleted: {
     themeNameView.reload()
+    shaderStateView.reload()
     root.refreshMonitors()
     root.scan()
     root.readCurrent()

@@ -4,23 +4,30 @@
   "theme.other": "OTROS TEMAS",
 
   "filter.all": { "one": "TODOS (%1)", "other": "TODOS (%1)" },
-  "filter.videos": "VÍDEOS",
-  "filter.images": "IMÁGENES",
+  "filter.videos": "VÍDEOS (%1)",
+  "filter.images": "IMÁGENES (%1)",
+  "filter.shaders": "SHADERS (%1)",
   "kind.videos": "vídeos",
   "kind.images": "imágenes",
+  "kind.shaders": "shaders",
+  "search.placeholder": "Buscar…",
 
   "empty.none": "No hay fondos para [%1]",
   "empty.noneHint": "Importa uno con IMPORTAR y se usará en este tema.",
   "empty.filtered": "No hay %1 en [%2]",
+  "empty.search": "Sin resultados para \"%1\"",
 
   "display.label": "PANTALLA · POR MONITOR",
+  "display.all": "TODOS LOS MONITORES",
   "action.apply": "APLICAR",
   "action.import": "IMPORTAR",
   "action.delete": "BORRAR",
-  "auto.on": "AUTO",
-  "auto.off": "OFF",
+  "action.random": "ALEATORIO",
+  "auto.on": "AUTO-PAUSA: ON",
+  "auto.off": "AUTO-PAUSA: OFF",
   "sound.on": "♪ ON",
   "sound.off": "♪ OFF",
+  "badge.active": "ACTIVO",
   "footer.credit": "CREADO POR MADMASX",
   "footer.ready": "MOTOR LISTO",
 
@@ -30,6 +37,7 @@
   "delete.confirm": "BORRAR",
 
   "status.video": "▶ Fondo activo en %1",
+  "status.shader": "✦ Shader activo en %1",
   "status.image": "Fondo: %1",
   "status.none": "Ningún fondo aplicado",
 
