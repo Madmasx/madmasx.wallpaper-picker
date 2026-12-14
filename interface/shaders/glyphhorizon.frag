@@ -49,33 +49,34 @@ float vnoise(vec2 p) {
     );
 }
 
-// Evaluates original smooth light field in [0,1] for (uv, mode)
+// Dark-mode friendly light field: rich glowing rim that fades smoothly into dark space
 float lightField(vec2 uv, float aspect, float t, int mode) {
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
     float warp = (vnoise(p * 2.2 + vec2(t * 0.25, -t * 0.18)) - 0.5) * 0.14;
     if (mode == 1) {
         // Flowing aurora ribbon across the middle
-        float wave = 0.14 * sin(p.x * 2.6 + t * 0.85) + warp;
-        float band = exp(-pow((p.y - wave) / 0.22, 2.0));
-        return clamp(band * (0.75 + 0.35 * vnoise(p * 3.5 + t * 0.3)), 0.0, 1.0);
+        float wave = 0.13 * sin(p.x * 2.6 + t * 0.85) + warp;
+        float band = exp(-pow((p.y - wave) / 0.18, 2.0));
+        return clamp(band * (0.65 + 0.30 * vnoise(p * 3.5 + t * 0.3)), 0.0, 0.92);
     } else if (mode == 2) {
         // Dark disc with luminous corona (eclipse)
         float r = 0.24 * min(1.0, aspect);
         float d = length(p) - r;
-        float rays = 0.75 + 0.35 * vnoise(vec2(atan(p.y, p.x) * 2.5, t * 0.35));
-        return clamp(smoothstep(-0.01, 0.015, d) * exp(-max(d, 0.0) / (0.14 * rays)), 0.0, 1.0);
+        float rays = 0.72 + 0.32 * vnoise(vec2(atan(p.y, p.x) * 2.5, t * 0.35));
+        return clamp(smoothstep(-0.008, 0.014, d) * exp(-max(d, 0.0) / (0.12 * rays)) * 0.92, 0.0, 0.92);
     }
-    // Mode 0: Horizon arch glowing from below/above
-    float arch = -0.18 + 0.16 * p.x * p.x + warp * 0.6;
+    // Mode 0: Moody curved horizon rim that fades back to deep dark sky above
+    float arch = -0.16 + 0.18 * p.x * p.x + warp * 0.55;
     float dist = p.y - arch;
-    float glowBand = exp(-max(dist, 0.0) * 2.4) * smoothstep(-0.18, 0.08, dist);
-    float sky = smoothstep(-0.1, 0.55, dist) * 0.45;
-    return clamp(glowBand * 1.15 + sky, 0.0, 1.0);
+    float rim = exp(-max(dist, 0.0) * 4.2) * smoothstep(-0.12, 0.04, dist) * 0.85;
+    float softSky = exp(-max(dist - 0.08, 0.0) * 1.9) * smoothstep(-0.05, 0.16, dist) * 0.32;
+    return clamp(rim + softSky, 0.0, 0.92);
 }
 
 vec3 rampColor(float v) {
-    if (v < 0.5) return mix(uColor0.rgb, uColor1.rgb, v * 2.0);
-    return mix(uColor1.rgb, uColor2.rgb, (v - 0.5) * 2.0);
+    float t = clamp(v, 0.0, 1.0);
+    if (t < 0.55) return mix(uColor0.rgb, uColor1.rgb, t / 0.55);
+    return mix(uColor1.rgb, uColor2.rgb, (t - 0.55) / 0.45);
 }
 
 float clickWave(vec4 clk, vec2 uv, float aspect) {
@@ -87,14 +88,13 @@ float clickWave(vec4 clk, vec2 uv, float aspect) {
 
 void main() {
     float aspect = uResolution.x / max(1.0, uResolution.y);
-    // Flip Y so horizon rises upward naturally
     vec2 uv = vec2(qt_TexCoord0.x, 1.0 - qt_TexCoord0.y);
     vec2 px = uv * uResolution;
     float t = uTime * uSpeed;
     int mode = int(uMode + 0.5);
 
     float bgVal = lightField(uv, aspect, t, mode);
-    vec3 gradCol = rampColor(bgVal) * smoothstep(0.02, 0.65, bgVal);
+    vec3 gradCol = rampColor(bgVal) * smoothstep(0.03, 0.72, bgVal) * 0.42;
 
     // ASCII cell grid
     float ch = max(8.0, uCellPx);
@@ -131,13 +131,15 @@ void main() {
 
     vec2 atlasUv = vec2((idx + local.x) / GLYPHS, 1.0 - local.y);
     float glyphAlpha = texture(uAtlas, atlasUv).a;
-    float present = step(h * 0.85, cellVal * 1.25 + scramble * 0.5);
-    float gMask = glyphAlpha * present * smoothstep(0.04, 0.14, cellVal + scramble * 0.3);
+    float present = step(h * 0.92, cellVal * 1.15 + scramble * 0.5);
+    float gMask = glyphAlpha * present * smoothstep(0.05, 0.18, cellVal + scramble * 0.3);
 
-    vec3 glyphCol = mix(rampColor(cellVal), vec3(1.0), 0.25 + scramble * 0.4);
-    vec3 combined = uBackground.rgb * (1.0 - smoothstep(0.0, 0.85, bgVal) * 0.75)
-                  + gradCol * 0.72
-                  + glyphCol * gMask * (0.75 + 0.35 * uGlow);
+    vec3 glyphCol = mix(rampColor(cellVal), uColor2.rgb, 0.18 + scramble * 0.35);
+    vec3 combined = uBackground.rgb
+                  + gradCol
+                  + glyphCol * gMask * (0.48 + 0.22 * uGlow);
 
+    // Soft highlight compression so it never clips to harsh pure white
+    combined = combined / (1.0 + combined * 0.28);
     fragColor = vec4(clamp(combined, 0.0, 1.0), 1.0) * qt_Opacity;
 }

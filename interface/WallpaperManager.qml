@@ -196,9 +196,9 @@ Item {
       thumb: "",
       ar: 1.7778,
       shaderId: "glyphhorizon",
-      color1: "#1e3fd8",
+      color1: "#1d4ed8",
       color2: "#38bdf8",
-      color3: "#f6f8ff",
+      color3: "#7dd3fc",
       backgroundColor: "#05060c",
       shapeType: 0,
       themeSync: false
@@ -211,9 +211,9 @@ Item {
       thumb: "",
       ar: 1.7778,
       shaderId: "glyphhorizon",
-      color1: "#1e3fd8",
+      color1: "#1d4ed8",
       color2: "#38bdf8",
-      color3: "#f6f8ff",
+      color3: "#7dd3fc",
       backgroundColor: "#05060c",
       shapeType: 0,
       themeSync: true
@@ -226,9 +226,9 @@ Item {
       thumb: "",
       ar: 1.7778,
       shaderId: "glyphhorizon",
-      color1: "#6d28d9",
-      color2: "#c084fc",
-      color3: "#f5d0fe",
+      color1: "#5b21b6",
+      color2: "#a855f7",
+      color3: "#e879f9",
       backgroundColor: "#05040a",
       shapeType: 2,
       themeSync: false
@@ -241,9 +241,9 @@ Item {
       thumb: "",
       ar: 1.7778,
       shaderId: "glyphhorizon",
-      color1: "#b91c1c",
-      color2: "#fb923c",
-      color3: "#fef3c7",
+      color1: "#991b1b",
+      color2: "#f97316",
+      color3: "#fdba74",
       backgroundColor: "#080405",
       shapeType: 1,
       themeSync: false
@@ -1757,8 +1757,8 @@ function ingestScan(raw) {
         ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color2 || "#38bdf8"))
         : "#38bdf8"
       color2: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? "#f6f8ff" : (shaderBgWin.cfg.color3 || "#f6f8ff"))
-        : "#f6f8ff"
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color3 || "#7dd3fc"))
+        : "#7dd3fc"
       backgroundColor: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05060c"))
         : "#05060c"
@@ -2473,7 +2473,7 @@ function ingestScan(raw) {
                                   visible: modelData.shaderId === "glyphhorizon"
                                   color0: modelData.themeSync ? Qt.darker(Color.accent, 1.5) : (modelData.color1 || "#1e3fd8")
                                   color1: modelData.themeSync ? Color.accent : (modelData.color2 || "#38bdf8")
-                                  color2: modelData.themeSync ? "#f6f8ff" : (modelData.color3 || "#f6f8ff")
+                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color3 || "#7dd3fc")
                                   backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05060c")
                                   mode: modelData.shapeType !== undefined ? modelData.shapeType : 0
                                   cellPx: 9
