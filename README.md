@@ -43,6 +43,7 @@ Los shaders vienen precompilados a `.qsb` (Qt Shader Baker) y **no requieren `mp
 |---|---|---|
 | **Orb** | `Violet Cyber` · `Omarchy Theme` · `Solar Flare` · `Emerald Matrix` | Anillo de plasma que sigue el cursor, rota al pasar por encima y emite ondas de pulso al hacer clic. |
 | **PixelBlast** | `Lavender` · `Omarchy Theme` · `Cyber Circles` · `Matrix Cross` | Nubes con dithering Bayer 8×8, brillo, parpadeo, efecto *reveal* bajo el cursor y ondas de píxeles al hacer clic. |
+| **GradientASCII** | `Horizon Blue` · `Omarchy Theme` · `Eclipse Violet` · `Pinch Ember` | Gradiente animado con grilla ASCII monoespaciada (` =+xX0S8#@`), flicker, scramble con el cursor y ondas al hacer clic. |
 
 > [!TIP]
 > En equipos con GPU híbrida (Intel/AMD + NVIDIA), los shaders corren en la GPU del compositor (iGPU), dejando tu GPU dedicada en **0% VRAM**.
@@ -146,6 +147,9 @@ Requiere `qt6-shadertools`:
 
 /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
   -o interface/shaders/pixelblast.frag.qsb interface/shaders/pixelblast.frag
+
+/usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
+  -o interface/shaders/gradientascii.frag.qsb interface/shaders/gradientascii.frag
 ```
 
 </details>

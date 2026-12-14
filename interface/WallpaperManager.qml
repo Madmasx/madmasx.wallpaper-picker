@@ -187,6 +187,70 @@ Item {
       pixelSize: 5,
       autoRipple: 0,
       themeSync: false
+    },
+    {
+      path: "shader:ascii:horizon",
+      name: "ASCII · Horizon Blue",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "gradientascii",
+      color1: "#1e3fd8",
+      color2: "#f6f8ff",
+      color3: "#a5d8ff",
+      color4: "#38bdf8",
+      backgroundColor: "#05060c",
+      shapeType: 0,
+      themeSync: false
+    },
+    {
+      path: "shader:ascii:theme",
+      name: "ASCII · Omarchy Theme",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "gradientascii",
+      color1: "#1e3fd8",
+      color2: "#f6f8ff",
+      color3: "#a5d8ff",
+      color4: "#38bdf8",
+      backgroundColor: "#05060c",
+      shapeType: 0,
+      themeSync: true
+    },
+    {
+      path: "shader:ascii:eclipse",
+      name: "ASCII · Eclipse Violet",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "gradientascii",
+      color1: "#6d28d9",
+      color2: "#f5d0fe",
+      color3: "#c084fc",
+      color4: "#38bdf8",
+      backgroundColor: "#05040a",
+      shapeType: 3,
+      themeSync: false
+    },
+    {
+      path: "shader:ascii:pinch",
+      name: "ASCII · Pinch Ember",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "gradientascii",
+      color1: "#b91c1c",
+      color2: "#fef3c7",
+      color3: "#fb923c",
+      color4: "#f43f5e",
+      backgroundColor: "#080405",
+      shapeType: 1,
+      themeSync: false
     }
   ]
   readonly property int visibleCount: {
@@ -415,13 +479,29 @@ Item {
   }
   function isItemActive(item) {
     if (!item || !item.path) return false
+    var sm = root.shaderMap || {}
+    var mon = root.currentMonitor
+    if (mon && mon !== "*") {
+      if (sm[mon]) {
+        return item.kind === "shader" && sm[mon].path === item.path
+      }
+      if (item.kind === "shader") return false
+      var refMon = root.applyVideoActive ? root.appliedPath : root.activeBackground
+      if (!refMon) return false
+      return item.path === refMon || item.name === root.baseName(refMon)
+    }
     if (item.kind === "shader") {
-      var sm = root.shaderMap || {}
       for (var mk in sm) {
         if (sm[mk] && sm[mk].path === item.path) return true
       }
       return false
     }
+    // En modo TODOS LOS MONITORES, solo marcar imagen/vídeo si algún monitor no tiene shader
+    var allShaders = root.monitors.length > 0
+    for (var i = 0; i < root.monitors.length; i++) {
+      if (!sm[root.monitors[i]]) { allShaders = false; break }
+    }
+    if (allShaders) return false
     var ref = root.applyVideoActive ? root.appliedPath : root.activeBackground
     if (!ref) return false
     return item.path === ref || item.name === root.baseName(ref)
@@ -588,6 +668,7 @@ function ingestScan(raw) {
         color1: sh.color1,
         color2: sh.color2,
         color3: sh.color3,
+        color4: sh.color4 || sh.color3,
         backgroundColor: sh.backgroundColor,
         shapeType: sh.shapeType !== undefined ? sh.shapeType : 0,
         pixelSize: sh.pixelSize !== undefined ? sh.pixelSize : 4,
@@ -794,6 +875,7 @@ function ingestScan(raw) {
         color1: item.color1 || "#9c43fe",
         color2: item.color2 || "#4cc2e9",
         color3: item.color3 || "#101499",
+        color4: item.color4 || item.color3 || "#38bdf8",
         backgroundColor: item.backgroundColor || "#05050a",
         shapeType: item.shapeType !== undefined ? item.shapeType : 0,
         pixelSize: item.pixelSize !== undefined ? item.pixelSize : 4,
@@ -1624,6 +1706,41 @@ function ingestScan(raw) {
       paused: !visible
         || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
     }
+
+    GradientAsciiWallpaper {
+      anchors.fill: parent
+      visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "gradientascii"
+      color0: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 1.5) : (shaderBgWin.cfg.color1 || "#1e3fd8"))
+        : "#1e3fd8"
+      color1: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? "#f6f8ff" : (shaderBgWin.cfg.color2 || "#f6f8ff"))
+        : "#f6f8ff"
+      color2: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color3 || "#a5d8ff"))
+        : "#a5d8ff"
+      color3: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color4 || "#38bdf8"))
+        : "#38bdf8"
+      backgroundColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05060c"))
+        : "#05060c"
+      shape: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
+      cellSize: 18
+      density: 0.8
+      glyphOpacity: 0.85
+      gradientOpacity: 0.9
+      glow: 0.35
+      flicker: 0.2
+      softness: 0.5
+      flow: 0.5
+      speed: 1.0
+      grain: 0.08
+      clickEffect: 1
+      intro: true
+      paused: !visible
+        || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
+    }
   }
 
   // ---------- ventana del panel ----------
@@ -2305,6 +2422,23 @@ function ingestScan(raw) {
                                   intro: false
                                   interactive: false
                                   enableRipples: false
+                                  paused: !root.opened || !visible
+                                }
+                                GradientAsciiWallpaper {
+                                  anchors.fill: parent
+                                  visible: modelData.shaderId === "gradientascii"
+                                  color0: modelData.themeSync ? Qt.darker(Color.accent, 1.5) : (modelData.color1 || "#1e3fd8")
+                                  color1: modelData.themeSync ? "#f6f8ff" : (modelData.color2 || "#f6f8ff")
+                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color3 || "#a5d8ff")
+                                  color3: modelData.themeSync ? Color.accent : (modelData.color4 || "#38bdf8")
+                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05060c")
+                                  shape: modelData.shapeType !== undefined ? modelData.shapeType : 0
+                                  cellSize: 8
+                                  density: 0.85
+                                  grain: 0.04
+                                  intro: false
+                                  interactive: false
+                                  clickEffect: 0
                                   paused: !root.opened || !visible
                                 }
                               }
