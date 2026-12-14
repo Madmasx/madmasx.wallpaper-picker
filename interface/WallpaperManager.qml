@@ -60,8 +60,8 @@ Item {
   readonly property string shaderStateFile: root.stateHome
     + "/omarchy/plugins/madmasx.wallpaper-picker/shaders.json"
   readonly property bool hasActiveShader: Object.keys(root.shaderMap || {}).length > 0
-  readonly property bool isPrimaryHost: !!root.bar && !!root.bar.screen
-    && Quickshell.screens.length > 0 && root.bar.screen === Quickshell.screens[0]
+  readonly property var hostShellScreen: QsWindow.window ? QsWindow.window.screen : null
+  readonly property string hostScreenName: root.hostShellScreen ? String(root.hostShellScreen.name || "") : ""
 
   readonly property var builtInShaders: [
     {
@@ -118,6 +118,74 @@ Item {
       color2: "#06b6d4",
       color3: "#064e3b",
       backgroundColor: "#030807",
+      themeSync: false
+    },
+    {
+      path: "shader:pixelblast:lavender",
+      name: "PixelBlast · Lavender",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "pixelblast",
+      color1: "#B497CF",
+      color2: "#e0c3fc",
+      color3: "#06060b",
+      backgroundColor: "#06060b",
+      shapeType: 0,
+      pixelSize: 4,
+      autoRipple: 0,
+      themeSync: false
+    },
+    {
+      path: "shader:pixelblast:theme",
+      name: "PixelBlast · Omarchy Theme",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "pixelblast",
+      color1: "#B497CF",
+      color2: "#e0c3fc",
+      color3: "#06060b",
+      backgroundColor: "#06060b",
+      shapeType: 0,
+      pixelSize: 4,
+      autoRipple: 0,
+      themeSync: true
+    },
+    {
+      path: "shader:pixelblast:circles",
+      name: "PixelBlast · Cyber Circles",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "pixelblast",
+      color1: "#38bdf8",
+      color2: "#a855f7",
+      color3: "#04070d",
+      backgroundColor: "#04070d",
+      shapeType: 1,
+      pixelSize: 5,
+      autoRipple: 4.5,
+      themeSync: false
+    },
+    {
+      path: "shader:pixelblast:matrix",
+      name: "PixelBlast · Matrix Cross",
+      ext: "shader",
+      kind: "shader",
+      thumb: "",
+      ar: 1.7778,
+      shaderId: "pixelblast",
+      color1: "#10b981",
+      color2: "#34d399",
+      color3: "#030806",
+      backgroundColor: "#030806",
+      shapeType: 4,
+      pixelSize: 5,
+      autoRipple: 0,
       themeSync: false
     }
   ]
@@ -521,6 +589,9 @@ function ingestScan(raw) {
         color2: sh.color2,
         color3: sh.color3,
         backgroundColor: sh.backgroundColor,
+        shapeType: sh.shapeType !== undefined ? sh.shapeType : 0,
+        pixelSize: sh.pixelSize !== undefined ? sh.pixelSize : 4,
+        autoRipple: sh.autoRipple !== undefined ? sh.autoRipple : 0,
         themeSync: sh.themeSync
       })
     }
@@ -724,6 +795,9 @@ function ingestScan(raw) {
         color2: item.color2 || "#4cc2e9",
         color3: item.color3 || "#101499",
         backgroundColor: item.backgroundColor || "#05050a",
+        shapeType: item.shapeType !== undefined ? item.shapeType : 0,
+        pixelSize: item.pixelSize !== undefined ? item.pixelSize : 4,
+        autoRipple: item.autoRipple !== undefined ? item.autoRipple : 0,
         themeSync: !!item.themeSync
       }
       killSteps.push(
@@ -1477,55 +1551,78 @@ function ingestScan(raw) {
     }
   }
 
-  // ---------- fondos shader nativos (WlrLayer.Background) ----------
-  // Un PanelWindow en capa Background por cada monitor con shader activo.
-  // Solo lo instancia el host primario para evitar ventanas duplicadas en
-  // configuraciones multi-monitor.
-  Variants {
-    model: root.isPrimaryHost ? Quickshell.screens : []
+  // ---------- fondo shader nativo para el monitor de esta barra ----------
+  // Cada instancia de barra vive en un monitor distinto (hostShellScreen),
+  // así que crea exactamente UN PanelWindow en capa Background para su monitor.
+  PanelWindow {
+    id: shaderBgWin
+    readonly property var cfg: (root.shaderMap && root.hostScreenName)
+      ? root.shaderMap[root.hostScreenName] : null
 
-    PanelWindow {
-      id: shaderBgWin
-      required property var modelData
-      readonly property var cfg: (root.shaderMap && modelData && modelData.name)
-        ? root.shaderMap[modelData.name] : null
+    visible: !!cfg && !!root.hostShellScreen
+    screen: root.hostShellScreen
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: cfg
+      ? (cfg.themeSync ? Color.background : (cfg.backgroundColor || "#05050a"))
+      : "#000000"
+    WlrLayershell.namespace: "madmasx-wallpaper-shader"
+    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
 
-      visible: !!cfg
-      screen: modelData
-      anchors { top: true; bottom: true; left: true; right: true }
-      color: cfg
-        ? (cfg.themeSync ? Color.background : (cfg.backgroundColor || "#05050a"))
-        : "#000000"
-      WlrLayershell.namespace: "madmasx-wallpaper-shader"
-      WlrLayershell.layer: WlrLayer.Background
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-      exclusionMode: ExclusionMode.Ignore
+    OrbWallpaper {
+      anchors.fill: parent
+      visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId || "orb") === "orb"
+      color1: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
+        : "#9c43fe"
+      color2: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
+        : "#4cc2e9"
+      color3: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
+        : "#101499"
+      backgroundColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
+        : "#05050a"
+      size: 0.92
+      hoverIntensity: 1.0
+      trail: 1.0
+      rotateOnHover: true
+      followCursor: true
+      clickPulse: true
+      intro: true
+      paused: !visible
+        || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
+    }
 
-      OrbWallpaper {
-        anchors.fill: parent
-        visible: !!shaderBgWin.cfg
-        color1: shaderBgWin.cfg
-          ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
-          : "#9c43fe"
-        color2: shaderBgWin.cfg
-          ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
-          : "#4cc2e9"
-        color3: shaderBgWin.cfg
-          ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
-          : "#101499"
-        backgroundColor: shaderBgWin.cfg
-          ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
-          : "#05050a"
-        size: 0.92
-        hoverIntensity: 1.0
-        trail: 1.0
-        rotateOnHover: true
-        followCursor: true
-        clickPulse: true
-        intro: true
-        paused: !shaderBgWin.visible
-          || (root.autoPause && shaderBgWin.modelData && root.pausedNow[shaderBgWin.modelData.name] === true)
-      }
+    PixelBlastWallpaper {
+      anchors.fill: parent
+      visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "pixelblast"
+      color: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#B497CF"))
+        : "#B497CF"
+      accentColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#e0c3fc"))
+        : "#e0c3fc"
+      backgroundColor: shaderBgWin.cfg
+        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#06060b"))
+        : "#06060b"
+      shapeType: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
+      pixelSize: shaderBgWin.cfg && shaderBgWin.cfg.pixelSize !== undefined ? shaderBgWin.cfg.pixelSize : 4
+      autoRipple: shaderBgWin.cfg && shaderBgWin.cfg.autoRipple !== undefined ? shaderBgWin.cfg.autoRipple : 0
+      patternScale: 2.0
+      patternDensity: 1.0
+      softness: 0.6
+      glow: 0.45
+      twinkle: 0.25
+      drift: 0.2
+      hoverEffect: 2
+      enableRipples: true
+      edgeFade: 0.25
+      intro: true
+      paused: !visible
+        || (root.autoPause && root.pausedNow[root.hostScreenName] === true)
     }
   }
 
@@ -2184,6 +2281,7 @@ function ingestScan(raw) {
                                 clip: true
                                 OrbWallpaper {
                                   anchors.fill: parent
+                                  visible: (modelData.shaderId || "orb") === "orb"
                                   color1: modelData.themeSync ? Color.accent : (modelData.color1 || "#9c43fe")
                                   color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
                                   color3: modelData.themeSync ? Qt.darker(Color.accent, 2.2) : (modelData.color3 || "#101499")
@@ -2191,7 +2289,23 @@ function ingestScan(raw) {
                                   size: 1.05
                                   intro: false
                                   interactive: false
-                                  paused: !root.opened
+                                  paused: !root.opened || !visible
+                                }
+                                PixelBlastWallpaper {
+                                  anchors.fill: parent
+                                  visible: modelData.shaderId === "pixelblast"
+                                  color: modelData.themeSync ? Color.accent : (modelData.color1 || "#B497CF")
+                                  accentColor: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#e0c3fc")
+                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#06060b")
+                                  shapeType: modelData.shapeType !== undefined ? modelData.shapeType : 0
+                                  pixelSize: 2.5
+                                  patternScale: 2.2
+                                  patternDensity: 1.05
+                                  edgeFade: 0.15
+                                  intro: false
+                                  interactive: false
+                                  enableRipples: false
+                                  paused: !root.opened || !visible
                                 }
                               }
                             }
@@ -3025,7 +3139,7 @@ function ingestScan(raw) {
     root.resumePausedOnStart()
     root.loadThemeList()
     Qt.callLater(root.maybeRestoreVideo)
-    console.log("[picker.WM] listo, fondos=" + root.themeDir)
+    console.log("[picker.WM] listo, fondos=" + root.themeDir + " hostScreen=" + (root.hostScreenName || "none"))
     console.log("[picker.WM] tema: " + root.themeName
       + " | bg=" + root.dBg + " fg=" + root.dText + " accent=" + root.dAccent
       + " muted=" + root.dMuted + " scrim=" + root.scrimColor)
