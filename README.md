@@ -1,33 +1,36 @@
 # Wallpaper Picker
 
-Plugin de [Omarchy](https://omarchy.org/) para navegar, aplicar, importar y eliminar fondos de pantalla — imágenes **y vídeos vivos** — del tema activo, sin salir del escritorio.
+Plugin de [Omarchy](https://omarchy.org/) para navegar, aplicar, importar y eliminar fondos de pantalla — **imágenes, vídeos vivos y shaders GPU nativos (GLSL)** — del tema activo, sin salir del escritorio.
 
 ![Captura del panel](screenshot.png)
 
 ## Características
 
-- ✅ **Grid masonry** con las miniaturas de los fondos del tema activo, cada una a su proporción real.
-- ✅ **Vídeos vivos** con `mpvpaper`: loop, con o sin sonido, y **miniatura autogenerada** (fotograma extraído con `ffmpeg` y cacheado).
-- ✅ **Un fondo por monitor** (imagen o vídeo): puedes tener fondos distintos en cada pantalla y aplicar en uno **no toca** los demás.
-- ✅ **Firma en el panel**: crédito «By Madmasx» al pie, con enlaces directos a X y GitHub.
-- ✅ **Pausa automática**: si una ventana tapa casi todo un monitor, el vídeo se pausa solo y vuelve al despejarse.
-- ✅ **Persistencia**: el fondo aplicado sobrevive a reinicios y cambios de workspace.
+- ✅ **Shaders GPU nativos en Wayland (`✦ SHADERS`)**: corren directo en `WlrLayer.Background` con Qt6 `ShaderEffect` (sin navegador, sin Electron ni `mpvpaper`, ~60fps en GPU) con vista previa viva en cada tarjeta:
+  - **Orb** (4 presets: *Violet Cyber*, *Omarchy Theme*, *Solar Flare*, *Emerald Matrix*) — anillo de plasma interactivo que sigue el cursor, rota al hacer hover y lanza ondas al hacer clic.
+  - **PixelBlast** (4 presets: *Lavender*, *Omarchy Theme*, *Cyber Circles*, *Matrix Cross*) — nubes con dithering Bayer 8×8, brillo, parpadeo, reveal con el cursor y ondas de píxeles al hacer clic.
+  - Los presets **Omarchy Theme** se sincronizan en vivo con los colores del tema activo.
+- ✅ **Grid masonry ligero** con las miniaturas a su proporción real (`sourceSize` optimizado para no decodificar imágenes 4K completas en RAM), badge verde **`● ACTIVE`** en los fondos puestos y **doble clic para aplicar** directo.
+- ✅ **Vídeos vivos** con `mpvpaper`: loop, con o sin sonido por IPC (sin parpadeos) y **miniatura autogenerada** con `ffmpeg`.
+- ✅ **Multi-monitor real**: un fondo distinto por pantalla o opción **`TODOS LOS MONITORES`** en el selector para aplicar a la vez (en vídeo, solo reproduce audio en el primer monitor para no duplicarlo).
+- ✅ **Filtros con contador + buscador rápido + botón Aleatorio**: `TODOS (n)`, `VÍDEOS (n)`, `IMÁGENES (n)`, `✦ SHADERS (n)`, búsqueda instantánea (`/`) y selección aleatoria (`ALEATORIO`).
+- ✅ **Pausa automática (`AUTO-PAUSA`)**: si una ventana tapa ≥90% de un monitor, tanto los vídeos como los shaders de esa pantalla se pausan solos (~0% CPU/GPU) y se reanudan al instante al despejarse.
+- ✅ **Navegación completa por teclado**: flechas `← → ↑ ↓`, `Enter` (aplicar / confirmar), `Delete` (borrar), `/` (buscar) y `Esc`.
+- ✅ **Persistencia**: imágenes, vídeos y shaders sobreviven a reinicios y cambios de workspace.
 - ✅ **Importa** fondos con `zenity` y **elimina** los tuyos moviéndolos a la papelera.
-- ✅ **Filtros** por tipo (todos / vídeos / imágenes) y **selector de tema**: tema actual | OTHER THEMES (lista de temas instalados).
-- ✅ Se integra con el sistema: si cambias el fondo por el switcher de Omarchy, el plugin se aparta.
-- ✅ Se **adapta al tema activo**: colores, acentos y bordes se re-tematizan en vivo.
-- ✅ Panel **arrastrable**; al abrir aparece centrado en el monitor activo.
+- ✅ **Selector de tema** en la cabecera (`tema actual | OTHER THEMES`) y adaptación automática de colores, bordes y acentos al tema activo.
+- ✅ Panel **arrastrable**, centrado en el monitor con foco al abrir.
 
 ## Requisitos
 
 | Paquete | ¿Necesario? | Para qué |
 |---|---|---|
-| Omarchy + Hyprland + Quickshell | **Sí** | El shell donde vive el plugin |
-| `mpvpaper` | **Sí** (para aplicar fondos) | Mostrar imágenes o vídeos por monitor |
-| `ffmpeg` | Solo para vídeos | Generar las miniaturas (viene con `mpv`) |
-| `socat` | Recomendado | Pausar el vídeo por IPC |
+| Omarchy + Hyprland + Quickshell | **Sí** | El shell donde vive el plugin (incluye soporte nativo para los shaders `.qsb`) |
+| `mpvpaper` | Solo para imágenes/vídeos por monitor | Mostrar imágenes o vídeos con `mpvpaper` |
+| `ffmpeg` | Solo para vídeos | Generar las miniaturas y detectar pista de audio |
+| `socat` | Recomendado (vídeos) | Pausar y conmutar audio de `mpvpaper` por IPC |
 
-Sin `mpvpaper` el plugin no puede aplicar fondos por monitor; el fondo global del tema sigue mostrándose igual.
+Los **shaders GPU (`Orb` y `PixelBlast`) vienen precompilados a `.qsb`** y funcionan sin instalar `mpvpaper`, `ffmpeg` ni `socat`.
 
 ## Instalación
 
@@ -46,68 +49,70 @@ cd madmasx.wallpaper-picker
 ./install.sh
 ```
 
-`install.sh` instala `mpvpaper` si falta, copia el plugin a `~/.config/omarchy/plugins/`, lo habilita y recarga el shell.
+`install.sh` instala `mpvpaper` y `socat` si faltan, copia el plugin a `~/.config/omarchy/plugins/`, lo habilita y recarga el shell.
 
 ## Uso
 
 Abre el panel con el **botón de la barra** o desde la terminal:
 
 ```bash
-omarchy shell madmasx.wallpaper-picker toggle    # abrir/cerrar
-omarchy shell madmasx.wallpaper-picker open      # abrir
-omarchy shell madmasx.wallpaper-picker close     # cerrar
-omarchy shell madmasx.wallpaper-picker sound     # sonido del vídeo
-omarchy shell madmasx.wallpaper-picker mute      # silenciar
+omarchy shell madmasx.wallpaper-picker toggle     # abrir/cerrar
+omarchy shell madmasx.wallpaper-picker open       # abrir
+omarchy shell madmasx.wallpaper-picker close      # cerrar
+omarchy shell madmasx.wallpaper-picker sound      # sonido del vídeo
+omarchy shell madmasx.wallpaper-picker mute       # silenciar
 omarchy shell madmasx.wallpaper-picker autopause  # alternar pausa automática
-omarchy shell madmasx.wallpaper-picker scan      # forzar reescaneo
+omarchy shell madmasx.wallpaper-picker scan       # forzar reescaneo
 ```
 
 Dentro del panel:
 
-- **Clic en una miniatura** → la selecciona.
-- **Filtros TODOS / VIDEOS / IMÁGENES** → muestra solo ese tipo (el contador de TODOS es el total).
-- **Selector de tema** (arriba a la derecha) → muestra el tema activo y **OTHER THEMES** abre la lista de temas instalados; elegir uno aplica `omarchy-theme-set`.
-- **APPLY** → aplica la imagen o lanza el vídeo en el monitor elegido.
+- **Clic en una tarjeta** → la selecciona. **Doble clic** → aplica directo en el monitor elegido.
+- **Filtros `TODOS` / `VÍDEOS` / `IMÁGENES` / `✦ SHADERS`** → filtra por tipo con contador en cada pestaña.
+- **Buscador (`/` o caja superior derecha)** → filtra al instante por nombre; `Esc` o `×` limpia la búsqueda.
+- **Selector de tema** (arriba a la derecha) → muestra el tema activo y **OTHER THEMES** abre la lista de temas instalados (`omarchy-theme-set`).
+- **Selector de monitor** → elige una pantalla concreta o **`TODOS LOS MONITORES`** (si hay más de una).
+- **APPLY** → aplica la imagen, vídeo o shader en el monitor elegido.
 - **IMPORT** → elige un archivo con `zenity`; se instala en la carpeta del tema actual.
-- **DELETE** → confirma y elimina el fondo seleccionado (tus fondos por tema y los del tema propio; los de `/usr/share` quedan protegidos). También borra la copia materializada y su estado.
-- **AUTO / OFF** → activa o desactiva la pausa automática cuando una ventana tapa el monitor.
-- **♪ ON/OFF** → sonido del vídeo (silenciado por defecto).
+- **DELETE** → confirma y mueve el fondo seleccionado a la papelera (los de `/usr/share` y los shaders integrados quedan protegidos).
+- **AUTO-PAUSA: ON/OFF** → activa o desactiva la pausa automática por ventanas para vídeos y shaders.
+- **ALEATORIO** → elige y aplica un fondo al azar de los visibles en el filtro actual.
+- **♪ ON/OFF** → conmuta el audio del vídeo activo en pantalla sin reiniciarlo.
 - **⟳** → reescanea las carpetas de fondos.
-- **Escape** o clic fuera → cierra. **Arrastrar la cabecera** → mueve el panel (dentro del monitor).
+- **Teclado:** `← → ↑ ↓` navega por las tarjetas, `Enter` aplica/confirma, `Delete` borra, `/` busca y `Esc` cierra.
+- **Arrastrar la cabecera** → mueve el panel dentro del monitor.
 
 ### Atajo de teclado (opcional)
 
-El plugin no modifica `bindings.lua` por ti, así que el atajo es opcional y lo registras tú si lo quieres. Añade esta línea a `~/.config/hypr/bindings.lua`:
+El plugin no modifica `bindings.lua` por ti. Si quieres un atajo, añade esta línea a `~/.config/hypr/bindings.lua`:
 
 ```lua
 bind = SUPER + ALT, W, omarchy shell madmasx.wallpaper-picker toggle, Wallpaper picker
 ```
 
-Recarga Hyprland con `hyprctl reload` o cierra sesión.
+Recarga Hyprland con `hyprctl reload`.
 
 ## Dónde busca los fondos
 
-El plugin lee las mismas rutas que usa Omarchy, así que lo que ves en el switcher aparece en el panel:
+El plugin lee las mismas rutas que usa Omarchy, más los shaders integrados:
 
 1. `~/.config/omarchy/backgrounds/<tema>/` — tus fondos por tema.
 2. `~/.config/omarchy/themes/<tema>/backgrounds/` — fondos propios del tema (borrables).
 3. `~/.local/state/omarchy/current/theme/backgrounds/` — los del tema aplicado.
 4. `/usr/share/omarchy/themes/<tema>/backgrounds/` — los de sistema.
+5. `interface/shaders/*.qsb` — shaders GPU integrados (*Orb* y *PixelBlast*).
 
-Se deduplican por nombre y se ignoran las descargas incompletas (`.part`, `.crdownload`).
+Se deduplican por nombre y se ignoran descargas incompletas (`.part`, `.crdownload`).
 
 ## Cómo funciona
 
-- **Imágenes**: se aplican con `mpvpaper` (`image-display-duration=inf`) en el monitor elegido, igual que los vídeos; el fondo global del tema queda intacto y se ve en los monitores sin overlay.
-- **Vídeos**: `mpvpaper -f -o [no-audio ]loop <monitor> <archivo>`, uno por monitor. El estado (monitor, archivo, sonido y el fondo base) se guarda en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video` y se relanza al iniciar sesión.
-- **Sin MPRIS**: todas las instancias se lanzan con `load-scripts=no`, así `mpv-mpris` no registra el wallpaper como un reproductor de media.
-- **GPUs híbridas**: en equipos con NVIDIA **e** Intel/AMD fuerza el EGL de Mesa (`__EGL_VENDOR_LIBRARY_FILENAMES=50_mesa.json`) para evitar los crashes del driver NVIDIA al renderizar sobre una superficie ajena. En equipos de una sola GPU no cambia nada.
-- **Pausa por ventanas**: manda `set pause` por el socket IPC de `mpvpaper`, **sin matar el proceso** (volver es instantáneo). Cada 1,5 s mide si las ventanas del workspace visible tapan ≥90% del área de trabajo; usa la **unión** de los rectángulos, así que dos ventanas lado a lado cuentan como cobertura sin contar dos veces lo que se solapa. Medido: **~63% de un core reproduciendo → ~0% pausado**.
-- **Integración con Omarchy**: si con fondos por monitor activos cambias el fondo por el switcher o cambias de tema, el plugin lo detecta (vigila el symlink `current/background`) y detiene los fondos para no tapar el fondo nuevo.
+- **Shaders GPU (`Orb` / `PixelBlast`)**: cada instancia de barra crea una única ventana `PanelWindow` en `WlrLayer.Background` (`namespace: madmasx-wallpaper-shader`) para su propio monitor usando `QsWindow.window.screen`. Los fragmentos GLSL (`interface/shaders/*.frag`) están compilados a `.qsb` con Qt Shader Baker (`qsb`). Su estado por monitor se guarda en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/shaders.json` y se restaura al iniciar sesión.
+- **Imágenes y vídeos**: se aplican con `mpvpaper` uno por monitor (`load-scripts=no` para evitar registros MPRIS). El estado se guarda en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video`. Al aplicar un shader en un monitor se detiene su `mpvpaper`, y viceversa.
+- **GPUs híbridas**: en equipos con NVIDIA **e** Intel/AMD fuerza el EGL de Mesa (`__EGL_VENDOR_LIBRARY_FILENAMES=50_mesa.json`) para `mpvpaper`, evitando crashes del driver NVIDIA sobre superficies ajenas. Los shaders nativos corren en la GPU del compositor (en híbridos, la iGPU, dejando la dGPU libre).
+- **Pausa por ventanas**: cada 1,5 s (solo cuando hay un vídeo o shader activo y `AUTO-PAUSA` está ON) mide la **unión** de rectángulos de las ventanas visibles del workspace; si cubren ≥90% del área de trabajo, pausa `mpvpaper` vía socket IPC o congela `FrameAnimation` del shader (~0% CPU/GPU).
+- **Integración con Omarchy**: si con `mpvpaper` activo cambias el fondo desde el switcher nativo de Omarchy, el plugin lo detecta vigilando `current/background` y se aparta para no tapar el fondo nuevo.
 
 ## Permisos y alcance
-
-Para que se pueda revisar sin instalar nada, esto es **exactamente** lo que hace el plugin y su instalador.
 
 ### Usa `sudo` solo para esto
 
@@ -115,29 +120,42 @@ Para que se pueda revisar sin instalar nada, esto es **exactamente** lo que hace
 sudo pacman -S --needed --noconfirm mpvpaper socat
 ```
 
-Se ejecuta **únicamente** desde `install.sh`, **solo si falta** `mpvpaper` o `socat`, y con `--needed` (no actualiza ni reinstala lo que ya está). Si no hay `pacman`, no hace nada y avisa. Si instalas con `omarchy plugin add`, **no se pide sudo en ningún momento**; sin `mpvpaper` no se pueden aplicar fondos por monitor.
+Se ejecuta **únicamente** desde `install.sh`, **solo si falta** `mpvpaper` o `socat`, y con `--needed`. Si instalas con `omarchy plugin add`, **no se pide `sudo` en ningún momento**.
 
 ### Rutas que escribe
 
 | Ruta | Para qué |
 |---|---|
 | `~/.config/omarchy/plugins/madmasx.wallpaper-picker/` | El propio plugin (Omarchy lo gestiona) |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video` | Estado de los fondos por monitor (imagen/vídeo) |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/ipc/` | Sockets IPC de mpv para la pausa |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/thumbs/` | Miniaturas de vídeo generadas con ffmpeg |
+| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/shaders.json` | Estado de los shaders GPU activos por monitor |
+| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video` | Estado de los fondos `mpvpaper` por monitor |
+| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/ipc/` | Sockets IPC de `mpv` para pausa y audio |
+| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/thumbs/` | Miniaturas de vídeo generadas con `ffmpeg` |
 | `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/autopause` | Preferencia de pausa automática |
 | `~/.local/share/Trash/` | Solo si usas DELETE (envía a la papelera, no borra) |
 
 ### Comandos que invoca
 
-`omarchy plugin enable`, `omarchy restart shell`, `omarchy-theme-set`, `mpvpaper`, `pkill`, `hyprctl`, `ffmpeg`, `gio trash`, `socat`.
+`omarchy plugin enable`, `omarchy restart shell`, `omarchy-theme-set`, `mpvpaper`, `pkill`, `hyprctl`, `ffmpeg`, `ffprobe`, `gio trash`, `socat`, `zenity`.
 
 ### Lo que nunca hace
 
 - No escribe en tu tema, ni en configs de terminal (alacritty/ghostty/kitty), ni en Hyprland, ni en `bindings.lua`.
 - No borra directorios completos: `install.sh` reemplaza solo los archivos que pertenecen al plugin y pide confirmación antes.
-- No lee ni escribe fuera de tu `$HOME` (salvo el `sudo pacman` de arriba).
-- No envía nada a ningún servidor: no hay telemetría ni red más allá de descargar el repo al instalarlo.
+- No lee ni escribe fuera de tu `$HOME` (salvo el `sudo pacman` opcional de `install.sh`).
+- No envía telemetría ni hace conexiones de red.
+
+## Recompilar shaders (desarrollo)
+
+Si modificas `interface/shaders/orb.frag` o `pixelblast.frag` (requiere `qt6-shadertools`):
+
+```bash
+/usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
+  -o interface/shaders/orb.frag.qsb interface/shaders/orb.frag
+
+/usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
+  -o interface/shaders/pixelblast.frag.qsb interface/shaders/pixelblast.frag
+```
 
 ## Desinstalar
 
@@ -147,19 +165,9 @@ rm -rf ~/.config/omarchy/plugins/madmasx.wallpaper-picker
 omarchy restart shell
 ```
 
-## Notas
-
-- El plugin no toca la configuración del tema, terminales ni Hyprland: solo gestiona el fondo de pantalla.
-- Las imágenes no requieren `mpvpaper`; si no está instalado, los vídeos simplemente no funcionan.
-- El botón `♪` conmuta el audio del vídeo **que está en pantalla**, no el del fondo seleccionado en la rejilla. Lo hace por el socket IPC de mpv (`aid auto`/`no`), así que el fondo no parpadea ni desaparece: reiniciar `mpvpaper` dejaba el monitor en negro mientras se liberaba el layer surface. Si el vídeo no trae pista de audio (o el fondo es una imagen) aparece como `♪ —` y no hace nada. La preferencia se guarda en el estado del plugin y sobrevive al reinicio de sesión.
-
 ## Idiomas
 
-La interfaz sigue el idioma de Omarchy (`Setup > Language`, archivo `~/.config/omarchy/language`). Si no hay idioma elegido, se usa inglés.
-
-Los textos viven en `interface/i18n/<código>.json`, un archivo plano por idioma, y se leen con `Commons.Translations`. Cambiar de idioma en Omarchy reevalúa la interfaz sin reiniciar el shell.
-
-Incluidos: `en.json` y `es.json`. Para añadir otro idioma, copia `en.json` a `<código>.json` (p. ej. `pt-BR.json`) y traduce los valores: las claves que falten caen a `en.json`, así que se puede ir idioma por idioma. Las cadenas con `%1` se rellenan con `.arg()`; `filter.all` es plural y usa las formas `one`/`other`.
+La interfaz sigue el idioma de Omarchy (`Setup > Language`, archivo `~/.config/omarchy/language`). Incluidos: `en.json` y `es.json` en `interface/i18n/`.
 
 ## Licencia
 
