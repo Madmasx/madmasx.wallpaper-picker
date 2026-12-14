@@ -1,153 +1,144 @@
-# Wallpaper Picker
+<div align="center">
 
-Plugin de [Omarchy](https://omarchy.org/) para navegar, aplicar, importar y eliminar fondos de pantalla — **imágenes, vídeos vivos y shaders GPU nativos (GLSL)** — del tema activo, sin salir del escritorio.
+# ✦ Wallpaper Picker
 
-![Captura del panel](screenshot.png)
+**Motor de fondos de pantalla para [Omarchy](https://omarchy.org/) — imágenes, vídeos vivos y shaders GPU nativos (GLSL) en Wayland.**
 
-## Características
+[![Version](https://img.shields.io/badge/version-1.4.0-9c43fe?style=for-the-badge&labelColor=0d1117)](manifest.json)
+[![Omarchy](https://img.shields.io/badge/Omarchy-4+-4cc2e9?style=for-the-badge&labelColor=0d1117)](https://omarchy.org/)
+[![Wayland](https://img.shields.io/badge/Wayland-Hyprland%20%2B%20Quickshell-22c55e?style=for-the-badge&labelColor=0d1117)](#arquitectura-y-rendimiento)
+[![Shaders](https://img.shields.io/badge/Shaders-Qt6%20GLSL%2060fps-f59e0b?style=for-the-badge&labelColor=0d1117)](#-shaders-gpu-nativos)
+[![License](https://img.shields.io/badge/license-MIT-e5e7eb?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
-- ✅ **Shaders GPU nativos en Wayland (`✦ SHADERS`)**: corren directo en `WlrLayer.Background` con Qt6 `ShaderEffect` (sin navegador, sin Electron ni `mpvpaper`, ~60fps en GPU) con vista previa viva en cada tarjeta:
-  - **Orb** (4 presets: *Violet Cyber*, *Omarchy Theme*, *Solar Flare*, *Emerald Matrix*) — anillo de plasma interactivo que sigue el cursor, rota al hacer hover y lanza ondas al hacer clic.
-  - **PixelBlast** (4 presets: *Lavender*, *Omarchy Theme*, *Cyber Circles*, *Matrix Cross*) — nubes con dithering Bayer 8×8, brillo, parpadeo, reveal con el cursor y ondas de píxeles al hacer clic.
-  - Los presets **Omarchy Theme** se sincronizan en vivo con los colores del tema activo.
-- ✅ **Grid masonry ligero** con las miniaturas a su proporción real (`sourceSize` optimizado para no decodificar imágenes 4K completas en RAM), badge verde **`● ACTIVE`** en los fondos puestos y **doble clic para aplicar** directo.
-- ✅ **Vídeos vivos** con `mpvpaper`: loop, con o sin sonido por IPC (sin parpadeos) y **miniatura autogenerada** con `ffmpeg`.
-- ✅ **Multi-monitor real**: un fondo distinto por pantalla o opción **`TODOS LOS MONITORES`** en el selector para aplicar a la vez (en vídeo, solo reproduce audio en el primer monitor para no duplicarlo).
-- ✅ **Filtros con contador + buscador rápido + botón Aleatorio**: `TODOS (n)`, `VÍDEOS (n)`, `IMÁGENES (n)`, `✦ SHADERS (n)`, búsqueda instantánea (`/`) y selección aleatoria (`ALEATORIO`).
-- ✅ **Pausa automática (`AUTO-PAUSA`)**: si una ventana tapa ≥90% de un monitor, tanto los vídeos como los shaders de esa pantalla se pausan solos (~0% CPU/GPU) y se reanudan al instante al despejarse.
-- ✅ **Navegación completa por teclado**: flechas `← → ↑ ↓`, `Enter` (aplicar / confirmar), `Delete` (borrar), `/` (buscar) y `Esc`.
-- ✅ **Persistencia**: imágenes, vídeos y shaders sobreviven a reinicios y cambios de workspace.
-- ✅ **Importa** fondos con `zenity` y **elimina** los tuyos moviéndolos a la papelera.
-- ✅ **Selector de tema** en la cabecera (`tema actual | OTHER THEMES`) y adaptación automática de colores, bordes y acentos al tema activo.
-- ✅ Panel **arrastrable**, centrado en el monitor con foco al abrir.
+[Características](#-características) · [Shaders GPU](#-shaders-gpu-nativos) · [Instalación](#-instalación) · [Uso y atajos](#-uso-y-atajos) · [Arquitectura](#-arquitectura-y-rendimiento) · [Permisos](#-permisos-y-alcance)
 
-## Requisitos
+<br/>
 
-| Paquete | ¿Necesario? | Para qué |
+<img src="assets/showcase.png" alt="Wallpaper Picker v1.4 Showcase" width="880" />
+
+</div>
+
+---
+
+## ✨ Características
+
+| | |
+|---|---|
+| **✦ Shaders GPU nativos** | Corren directo en `WlrLayer.Background` con Qt6 `ShaderEffect` (sin navegador ni Electron, 60fps en GPU) con vista previa viva en el panel. |
+| **🎨 Sincronización con el tema** | Colores, bordes y acentos siguen en vivo tu tema de Omarchy — incluyendo presets de shaders que cambian de color al instante. |
+| **🖥️ Multi-monitor real** | Aplica fondos distintos por pantalla o elige **`TODOS LOS MONITORES`** a la vez (en vídeo, solo reproduce audio en el primero). |
+| **⏸️ Auto-pausa inteligente** | Si las ventanas tapan ≥90% de un monitor, pausa automáticamente su vídeo o shader (~0% CPU/GPU) y reanuda al despejarse. |
+| **🔎 Búsqueda + Aleatorio** | Filtros con contador (`ALL`, `VIDEOS`, `IMAGES`, `SHADERS`), buscador instantáneo (`/`) y botón **`RANDOM`**. |
+| **⚡ Rápido y ligero** | Miniaturas optimizadas (`sourceSize`), badge verde **`● ACTIVE`**, doble clic para aplicar y navegación completa por teclado. |
+| **🎬 Vídeos vivos (`mpvpaper`)** | Loop con/sin sonido conmutado por IPC (sin parpadeos), miniaturas autogeneradas con `ffmpeg` y sin ruido MPRIS. |
+| **💾 Persistencia total** | Imágenes, vídeos y shaders por monitor se restauran automáticamente tras reiniciar sesión. |
+
+---
+
+## ✦ Shaders GPU nativos
+
+Los shaders vienen precompilados a `.qsb` (Qt Shader Baker) y **no requieren `mpvpaper`, `ffmpeg` ni `socat`**.
+
+| Shader | Presets incluidos | Interacción en el escritorio |
 |---|---|---|
-| Omarchy + Hyprland + Quickshell | **Sí** | El shell donde vive el plugin (incluye soporte nativo para los shaders `.qsb`) |
-| `mpvpaper` | Solo para imágenes/vídeos por monitor | Mostrar imágenes o vídeos con `mpvpaper` |
-| `ffmpeg` | Solo para vídeos | Generar las miniaturas y detectar pista de audio |
-| `socat` | Recomendado (vídeos) | Pausar y conmutar audio de `mpvpaper` por IPC |
+| **Orb** | `Violet Cyber` · `Omarchy Theme` · `Solar Flare` · `Emerald Matrix` | Anillo de plasma que sigue el cursor, rota al pasar por encima y emite ondas de pulso al hacer clic. |
+| **PixelBlast** | `Lavender` · `Omarchy Theme` · `Cyber Circles` · `Matrix Cross` | Nubes con dithering Bayer 8×8, brillo, parpadeo, efecto *reveal* bajo el cursor y ondas de píxeles al hacer clic. |
 
-Los **shaders GPU (`Orb` y `PixelBlast`) vienen precompilados a `.qsb`** y funcionan sin instalar `mpvpaper`, `ffmpeg` ni `socat`.
+> [!TIP]
+> En equipos con GPU híbrida (Intel/AMD + NVIDIA), los shaders corren en la GPU del compositor (iGPU), dejando tu GPU dedicada en **0% VRAM**.
 
-## Instalación
+---
 
-### Omarchy CLI (recomendado)
+## 🚀 Instalación
+
+### Omarchy CLI *(recomendado)*
 
 ```bash
-omarchy plugin add https://github.com/madmasx/madmasx.wallpaper-picker --enable
+omarchy plugin add https://github.com/Madmasx/madmasx.wallpaper-picker --enable
 omarchy restart shell
 ```
 
-### Manual
+### Instalación manual
 
 ```bash
-git clone https://github.com/madmasx/madmasx.wallpaper-picker
+git clone https://github.com/Madmasx/madmasx.wallpaper-picker
 cd madmasx.wallpaper-picker
 ./install.sh
 ```
 
-`install.sh` instala `mpvpaper` y `socat` si faltan, copia el plugin a `~/.config/omarchy/plugins/`, lo habilita y recarga el shell.
+<details>
+<summary><b>Requisitos opcionales por función</b></summary>
 
-## Uso
+| Paquete | ¿Necesario? | Para qué |
+|---|---|---|
+| Omarchy + Hyprland + Quickshell | **Sí** | Shell donde vive el plugin y los shaders `.qsb` |
+| `mpvpaper` | Solo para imágenes/vídeos por monitor | Reproducir vídeos e imágenes por monitor |
+| `ffmpeg` | Solo para vídeos | Generar miniaturas y detectar pista de audio |
+| `socat` | Recomendado (vídeos) | Pausar y conmutar audio por socket IPC |
 
-Abre el panel con el **botón de la barra** o desde la terminal:
+</details>
+
+---
+
+## ⌨️ Uso y atajos
+
+Abre el panel desde el **botón en la barra** o por CLI:
 
 ```bash
-omarchy shell madmasx.wallpaper-picker toggle     # abrir/cerrar
-omarchy shell madmasx.wallpaper-picker open       # abrir
-omarchy shell madmasx.wallpaper-picker close      # cerrar
-omarchy shell madmasx.wallpaper-picker sound      # sonido del vídeo
+omarchy shell madmasx.wallpaper-picker toggle     # abrir / cerrar
+omarchy shell madmasx.wallpaper-picker sound      # activar sonido del vídeo
 omarchy shell madmasx.wallpaper-picker mute       # silenciar
 omarchy shell madmasx.wallpaper-picker autopause  # alternar pausa automática
-omarchy shell madmasx.wallpaper-picker scan       # forzar reescaneo
+omarchy shell madmasx.wallpaper-picker scan       # reescanear fondos
 ```
 
-Dentro del panel:
+### Controles dentro del panel
 
-- **Clic en una tarjeta** → la selecciona. **Doble clic** → aplica directo en el monitor elegido.
-- **Filtros `TODOS` / `VÍDEOS` / `IMÁGENES` / `✦ SHADERS`** → filtra por tipo con contador en cada pestaña.
-- **Buscador (`/` o caja superior derecha)** → filtra al instante por nombre; `Esc` o `×` limpia la búsqueda.
-- **Selector de tema** (arriba a la derecha) → muestra el tema activo y **OTHER THEMES** abre la lista de temas instalados (`omarchy-theme-set`).
-- **Selector de monitor** → elige una pantalla concreta o **`TODOS LOS MONITORES`** (si hay más de una).
-- **APPLY** → aplica la imagen, vídeo o shader en el monitor elegido.
-- **IMPORT** → elige un archivo con `zenity`; se instala en la carpeta del tema actual.
-- **DELETE** → confirma y mueve el fondo seleccionado a la papelera (los de `/usr/share` y los shaders integrados quedan protegidos).
-- **AUTO-PAUSA: ON/OFF** → activa o desactiva la pausa automática por ventanas para vídeos y shaders.
-- **ALEATORIO** → elige y aplica un fondo al azar de los visibles en el filtro actual.
-- **♪ ON/OFF** → conmuta el audio del vídeo activo en pantalla sin reiniciarlo.
-- **⟳** → reescanea las carpetas de fondos.
-- **Teclado:** `← → ↑ ↓` navega por las tarjetas, `Enter` aplica/confirma, `Delete` borra, `/` busca y `Esc` cierra.
-- **Arrastrar la cabecera** → mueve el panel dentro del monitor.
+| Acción | Control |
+|---|---|
+| Seleccionar / Aplicar directo | **Clic** / **Doble clic** en cualquier tarjeta |
+| Navegar tarjetas | **`←` `→` `↑` `↓`** |
+| Aplicar selección o confirmar borrado | **`Enter`** |
+| Buscar por nombre | **`/`** (o caja superior derecha) · **`Esc`** limpia |
+| Enviar a la papelera | **`Delete`** o botón **`DELETE`** *(protege `/usr/share` y shaders)* |
+| Aplicar fondo al azar | Botón **`RANDOM`** |
+| Cambiar tema de Omarchy | Píldora **`OTHER THEMES`** en la cabecera |
+| Mover el panel | Arrastrar desde la cabecera |
 
-### Atajo de teclado (opcional)
+<details>
+<summary><b>Atajo global en Hyprland (opcional)</b></summary>
 
-El plugin no modifica `bindings.lua` por ti. Si quieres un atajo, añade esta línea a `~/.config/hypr/bindings.lua`:
+El plugin no modifica tus configs. Si quieres abrirlo con teclado, añade a `~/.config/hypr/bindings.lua` y ejecuta `hyprctl reload`:
 
 ```lua
 bind = SUPER + ALT, W, omarchy shell madmasx.wallpaper-picker toggle, Wallpaper picker
 ```
 
-Recarga Hyprland con `hyprctl reload`.
+</details>
 
-## Dónde busca los fondos
+---
 
-El plugin lee las mismas rutas que usa Omarchy, más los shaders integrados:
+## ⚙️ Arquitectura y rendimiento
 
-1. `~/.config/omarchy/backgrounds/<tema>/` — tus fondos por tema.
-2. `~/.config/omarchy/themes/<tema>/backgrounds/` — fondos propios del tema (borrables).
-3. `~/.local/state/omarchy/current/theme/backgrounds/` — los del tema aplicado.
-4. `/usr/share/omarchy/themes/<tema>/backgrounds/` — los de sistema.
-5. `interface/shaders/*.qsb` — shaders GPU integrados (*Orb* y *PixelBlast*).
+<details>
+<summary><b>Ver cómo funciona por debajo (rutas, shaders, multi-monitor y auto-pausa)</b></summary>
 
-Se deduplican por nombre y se ignoran descargas incompletas (`.part`, `.crdownload`).
+- **Dónde busca los fondos:**
+  1. `~/.config/omarchy/backgrounds/<tema>/` — tus fondos por tema.
+  2. `~/.config/omarchy/themes/<tema>/backgrounds/` — fondos propios del tema.
+  3. `~/.local/state/omarchy/current/theme/backgrounds/` — los del tema aplicado.
+  4. `/usr/share/omarchy/themes/<tema>/backgrounds/` — fondos del sistema (protegidos).
+  5. `interface/shaders/*.qsb` — shaders GPU integrados (`Orb` y `PixelBlast`).
+- **Shaders (`WlrLayer.Background`):** cada instancia de barra crea exactamente un `PanelWindow` (`namespace: madmasx-wallpaper-shader`) para su propio monitor vía `QsWindow.window.screen`. El estado persiste en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/shaders.json`.
+- **Vídeos e imágenes (`mpvpaper`):** se lanzan con `load-scripts=no` (sin MPRIS). En GPUs híbridas fuerza Mesa EGL (`50_mesa.json`) para evitar crashes del driver NVIDIA.
+- **Auto-pausa por cobertura:** cada 1,5 s (solo con vídeo o shader activo) calcula la unión de rectángulos de ventanas visibles; al cubrir ≥90% del área de trabajo pausa `mpvpaper` por IPC o detiene `FrameAnimation` del shader (~0% CPU/GPU).
 
-## Cómo funciona
+</details>
 
-- **Shaders GPU (`Orb` / `PixelBlast`)**: cada instancia de barra crea una única ventana `PanelWindow` en `WlrLayer.Background` (`namespace: madmasx-wallpaper-shader`) para su propio monitor usando `QsWindow.window.screen`. Los fragmentos GLSL (`interface/shaders/*.frag`) están compilados a `.qsb` con Qt Shader Baker (`qsb`). Su estado por monitor se guarda en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/shaders.json` y se restaura al iniciar sesión.
-- **Imágenes y vídeos**: se aplican con `mpvpaper` uno por monitor (`load-scripts=no` para evitar registros MPRIS). El estado se guarda en `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video`. Al aplicar un shader en un monitor se detiene su `mpvpaper`, y viceversa.
-- **GPUs híbridas**: en equipos con NVIDIA **e** Intel/AMD fuerza el EGL de Mesa (`__EGL_VENDOR_LIBRARY_FILENAMES=50_mesa.json`) para `mpvpaper`, evitando crashes del driver NVIDIA sobre superficies ajenas. Los shaders nativos corren en la GPU del compositor (en híbridos, la iGPU, dejando la dGPU libre).
-- **Pausa por ventanas**: cada 1,5 s (solo cuando hay un vídeo o shader activo y `AUTO-PAUSA` está ON) mide la **unión** de rectángulos de las ventanas visibles del workspace; si cubren ≥90% del área de trabajo, pausa `mpvpaper` vía socket IPC o congela `FrameAnimation` del shader (~0% CPU/GPU).
-- **Integración con Omarchy**: si con `mpvpaper` activo cambias el fondo desde el switcher nativo de Omarchy, el plugin lo detecta vigilando `current/background` y se aparta para no tapar el fondo nuevo.
+<details>
+<summary><b>Recompilar shaders GLSL (desarrollo)</b></summary>
 
-## Permisos y alcance
-
-### Usa `sudo` solo para esto
-
-```bash
-sudo pacman -S --needed --noconfirm mpvpaper socat
-```
-
-Se ejecuta **únicamente** desde `install.sh`, **solo si falta** `mpvpaper` o `socat`, y con `--needed`. Si instalas con `omarchy plugin add`, **no se pide `sudo` en ningún momento**.
-
-### Rutas que escribe
-
-| Ruta | Para qué |
-|---|---|
-| `~/.config/omarchy/plugins/madmasx.wallpaper-picker/` | El propio plugin (Omarchy lo gestiona) |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/shaders.json` | Estado de los shaders GPU activos por monitor |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/video` | Estado de los fondos `mpvpaper` por monitor |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/ipc/` | Sockets IPC de `mpv` para pausa y audio |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/thumbs/` | Miniaturas de vídeo generadas con `ffmpeg` |
-| `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/autopause` | Preferencia de pausa automática |
-| `~/.local/share/Trash/` | Solo si usas DELETE (envía a la papelera, no borra) |
-
-### Comandos que invoca
-
-`omarchy plugin enable`, `omarchy restart shell`, `omarchy-theme-set`, `mpvpaper`, `pkill`, `hyprctl`, `ffmpeg`, `ffprobe`, `gio trash`, `socat`, `zenity`.
-
-### Lo que nunca hace
-
-- No escribe en tu tema, ni en configs de terminal (alacritty/ghostty/kitty), ni en Hyprland, ni en `bindings.lua`.
-- No borra directorios completos: `install.sh` reemplaza solo los archivos que pertenecen al plugin y pide confirmación antes.
-- No lee ni escribe fuera de tu `$HOME` (salvo el `sudo pacman` opcional de `install.sh`).
-- No envía telemetría ni hace conexiones de red.
-
-## Recompilar shaders (desarrollo)
-
-Si modificas `interface/shaders/orb.frag` o `pixelblast.frag` (requiere `qt6-shadertools`):
+Requiere `qt6-shadertools`:
 
 ```bash
 /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es,330" \
@@ -157,28 +148,48 @@ Si modificas `interface/shaders/orb.frag` o `pixelblast.frag` (requiere `qt6-sha
   -o interface/shaders/pixelblast.frag.qsb interface/shaders/pixelblast.frag
 ```
 
-## Desinstalar
-
-```bash
-omarchy plugin remove madmasx.wallpaper-picker --yes
-rm -rf ~/.config/omarchy/plugins/madmasx.wallpaper-picker
-omarchy restart shell
-```
-
-## Idiomas
-
-La interfaz sigue el idioma de Omarchy (`Setup > Language`, archivo `~/.config/omarchy/language`). Incluidos: `en.json` y `es.json` en `interface/i18n/`.
-
-## Licencia
-
-MIT — ver [LICENSE](LICENSE).
-
-Hecho con 🖤 por [madmasx](https://github.com/madmasx).
+</details>
 
 ---
 
-## `$ ls ~/contacto`
+## 🔒 Permisos y alcance
+
+<details>
+<summary><b>Rutas que escribe, comandos que invoca y qué nunca toca</b></summary>
+
+- **`sudo`:** solo desde `install.sh` (`sudo pacman -S --needed --noconfirm mpvpaper socat`) si falta alguno. Con `omarchy plugin add` **nunca pide `sudo`**.
+- **Rutas de escritura:**
+  - `~/.config/omarchy/plugins/madmasx.wallpaper-picker/`
+  - `~/.local/state/omarchy/plugins/madmasx.wallpaper-picker/` (`shaders.json`, `video`, `ipc/`, `thumbs/`, `autopause`)
+  - `~/.local/share/Trash/` (solo al usar `DELETE`)
+- **Comandos invocados:** `omarchy`, `omarchy-theme-set`, `mpvpaper`, `pkill`, `hyprctl`, `ffmpeg`, `ffprobe`, `gio trash`, `socat`, `zenity`.
+- **Nunca:** no modifica configs de Hyprland/terminales/temas, no sale de `$HOME` ni envía telemetría.
+
+</details>
+
+<details>
+<summary><b>Idiomas y desinstalación</b></summary>
+
+- **Idiomas:** sigue automáticamente `Setup > Language` de Omarchy (`interface/i18n/en.json` y `es.json`).
+- **Desinstalar:**
+  ```bash
+  omarchy plugin remove madmasx.wallpaper-picker --yes
+  rm -rf ~/.config/omarchy/plugins/madmasx.wallpaper-picker
+  omarchy restart shell
+  ```
+
+</details>
+
+---
+
+<div align="center">
+
+Licencia **MIT** — ver [LICENSE](LICENSE) · Hecho con 🖤 por [madmasx](https://github.com/Madmasx)
+
+<br/>
 
 [![X](https://img.shields.io/badge/X-@madmasx-000000?style=for-the-badge&logo=x&logoColor=E63946&labelColor=0d1117&color=E63946)](https://x.com/madmasx)
-[![GitHub](https://img.shields.io/badge/GitHub-madmasx-000000?style=for-the-badge&logo=github&logoColor=E63946&labelColor=0d1117&color=E63946)](https://github.com/madmasx)
+[![GitHub](https://img.shields.io/badge/GitHub-madmasx-000000?style=for-the-badge&logo=github&logoColor=E63946&labelColor=0d1117&color=E63946)](https://github.com/Madmasx)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-apóyame-000000?style=for-the-badge&logo=buymeacoffee&logoColor=E63946&labelColor=0d1117&color=E63946)](https://buymeacoffee.com/madmasx)
+
+</div>

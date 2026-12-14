@@ -41,7 +41,7 @@ fi
 
 # Archivos que pertenecen a este plugin. Solo se borran estos: nunca el
 # directorio completo, para no tocar clones con cambios locales ni datos ajenos.
-OWNED_FILES="interface manifest.json README.md screenshot.png LICENSE .gitignore install.sh"
+OWNED_FILES="interface assets manifest.json README.md screenshot.png LICENSE .gitignore install.sh"
 
 # Comprueba que el destino sea realmente una instalación de ESTE plugin antes de
 # borrar o sobrescribir nada. Que un archivo se llame "interface" no prueba que
