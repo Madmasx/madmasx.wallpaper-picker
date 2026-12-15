@@ -2,11 +2,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import QtQuick 6.11
+import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
-import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
@@ -14,7 +14,7 @@ Item {
   // Catálogos propios del plugin (interface/i18n/<código>.json). Omarchy pasa
   // el idioma elegido en Setup > Language y reevalúa los bindings al cambiarlo,
   // así que la interfaz sigue el idioma del sistema sin reiniciar el shell.
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   property bool opened: false
   property string home: Quickshell.env("HOME")
@@ -367,7 +367,7 @@ Item {
   // desapareció de Commons/Color.qml, así que la vinculación quedaba inválida y
   // Qt pintaba el scrim en negro opaco. Se deriva del fondo del tema con la
   // misma alpha que usan los otros scrims (menu/polkit/lock: 0.5).
-  readonly property color scrimColor: Util.alpha(Color.background, 0.5)
+  readonly property color scrimColor: Commons.Util.alpha(Commons.Color.background, 0.5)
 
   readonly property string statusText: root.hasActiveShader
     ? strings.t("status.shader").arg(Object.keys(root.shaderMap).join(", "))
@@ -1602,20 +1602,20 @@ function ingestScan(raw) {
   // La paleta se adapta al tema activo (Omarchy), así que el panel encaja con
   // el escritorio en cualquier tema. Solo el rojo de DELETE es fijo: es un
   // color destructivo, no existe equivalente en los temas.
-  readonly property color dBg: Color.popups.background
-  readonly property color dSurface: Util.alpha(Color.foreground, 0.04)
-  readonly property color dSurfaceHi: Util.alpha(Color.foreground, 0.08)
-  readonly property color dAccent: Color.accent
-  readonly property color dText: Color.popups.text
-  readonly property color dMuted: Color.muted
+  readonly property color dBg: Commons.Color.popups.background
+  readonly property color dSurface: Commons.Util.alpha(Commons.Color.foreground, 0.04)
+  readonly property color dSurfaceHi: Commons.Util.alpha(Commons.Color.foreground, 0.08)
+  readonly property color dAccent: Commons.Color.accent
+  readonly property color dText: Commons.Color.popups.text
+  readonly property color dMuted: Commons.Color.muted
   readonly property color dDanger: "#ef4444"
   readonly property color dSuccess: "#22c55e"
-  readonly property color dBorder: Color.popups.border
-  readonly property color dAccentGlow: Util.alpha(Color.accent, 0.35)
-  readonly property color dDangerGlow: Util.alpha("#ef4444", 0.35)
+  readonly property color dBorder: Commons.Color.popups.border
+  readonly property color dAccentGlow: Commons.Util.alpha(Commons.Color.accent, 0.35)
+  readonly property color dDangerGlow: Commons.Util.alpha("#ef4444", 0.35)
   // Solo para el desplegable de monitor: el fondo del tema puede venir
   // translúcido y entonces la lista abierta era casi ilegible.
-  readonly property color dPanel: Util.alpha(Color.popups.background, 1)
+  readonly property color dPanel: Commons.Util.alpha(Commons.Color.popups.background, 1)
 
   // ---------- masonry ----------
   // Reparte los fondos en N columnas equilibrando altura, al estilo Pinterest.
@@ -1722,7 +1722,7 @@ function ingestScan(raw) {
     screen: root.hostShellScreen
     anchors { top: true; bottom: true; left: true; right: true }
     color: cfg
-      ? (cfg.themeSync ? Color.background : (cfg.backgroundColor || "#05050a"))
+      ? (cfg.themeSync ? Commons.Color.background : (cfg.backgroundColor || "#05050a"))
       : "#000000"
     WlrLayershell.namespace: "madmasx-wallpaper-shader"
     WlrLayershell.layer: WlrLayer.Background
@@ -1733,16 +1733,16 @@ function ingestScan(raw) {
       anchors.fill: parent
       visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "haloring" || shaderBgWin.cfg.shaderId === "orb")
       colorA: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.accent : (shaderBgWin.cfg.color1 || "#9c43fe"))
         : "#9c43fe"
       colorB: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Commons.Color.accent, 1.38) : (shaderBgWin.cfg.color2 || "#4cc2e9"))
         : "#4cc2e9"
       colorC: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Commons.Color.accent, 2.2) : (shaderBgWin.cfg.color3 || "#101499"))
         : "#101499"
       backgroundColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.background : (shaderBgWin.cfg.backgroundColor || "#05050a"))
         : "#05050a"
       ringRadius: 0.72
       speed: 1.0
@@ -1755,13 +1755,13 @@ function ingestScan(raw) {
       anchors.fill: parent
       visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "dotmatrix" || shaderBgWin.cfg.shaderId === "pixelblast")
       colorA: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#B497CF"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.accent : (shaderBgWin.cfg.color1 || "#B497CF"))
         : "#B497CF"
       colorB: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#e0c3fc"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#e0c3fc"))
         : "#e0c3fc"
       backgroundColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#06060b"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.background : (shaderBgWin.cfg.backgroundColor || "#06060b"))
         : "#06060b"
       shape: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
       cellPx: shaderBgWin.cfg && shaderBgWin.cfg.pixelSize !== undefined ? shaderBgWin.cfg.pixelSize : 14
@@ -1776,16 +1776,16 @@ function ingestScan(raw) {
       anchors.fill: parent
       visible: !!shaderBgWin.cfg && (shaderBgWin.cfg.shaderId === "glyphhorizon" || shaderBgWin.cfg.shaderId === "gradientascii")
       color0: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Color.accent, 1.5) : (shaderBgWin.cfg.color1 || "#1e3fd8"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.darker(Commons.Color.accent, 1.5) : (shaderBgWin.cfg.color1 || "#1e3fd8"))
         : "#1e3fd8"
       color1: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color2 || "#38bdf8"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.accent : (shaderBgWin.cfg.color2 || "#38bdf8"))
         : "#38bdf8"
       color2: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color3 || "#7dd3fc"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (shaderBgWin.cfg.color3 || "#7dd3fc"))
         : "#7dd3fc"
       backgroundColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05060c"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.background : (shaderBgWin.cfg.backgroundColor || "#05060c"))
         : "#05060c"
       mode: shaderBgWin.cfg && shaderBgWin.cfg.shapeType !== undefined ? shaderBgWin.cfg.shapeType : 0
       cellPx: 18
@@ -1799,16 +1799,16 @@ function ingestScan(raw) {
       anchors.fill: parent
       visible: !!shaderBgWin.cfg && shaderBgWin.cfg.shaderId === "signalmap"
       dotColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.accent : (shaderBgWin.cfg.color1 || "#38bdf8"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.accent : (shaderBgWin.cfg.color1 || "#38bdf8"))
         : "#38bdf8"
       signalColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#60a5fa"))
+        ? (shaderBgWin.cfg.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (shaderBgWin.cfg.color2 || "#60a5fa"))
         : "#60a5fa"
       accentColor: shaderBgWin.cfg
         ? (shaderBgWin.cfg.themeSync ? "#ffffff" : (shaderBgWin.cfg.color3 || "#a855f7"))
         : "#a855f7"
       backgroundColor: shaderBgWin.cfg
-        ? (shaderBgWin.cfg.themeSync ? Color.background : (shaderBgWin.cfg.backgroundColor || "#05070e"))
+        ? (shaderBgWin.cfg.themeSync ? Commons.Color.background : (shaderBgWin.cfg.backgroundColor || "#05070e"))
         : "#05070e"
       dotDensity: 56
       speed: 1.0
@@ -1873,7 +1873,7 @@ function ingestScan(raw) {
           anchors.margins: 1
           radius: 15
           color: "transparent"
-          border { color: Util.alpha(root.dText, 0.05); width: 1 }
+          border { color: Commons.Util.alpha(root.dText, 0.05); width: 1 }
           z: -1
         }
 
@@ -1963,7 +1963,7 @@ function ingestScan(raw) {
               height: 30
               width: themeSegments.implicitWidth + 4
               radius: 15
-              color: Util.alpha(root.dText, 0.03)
+              color: Commons.Util.alpha(root.dText, 0.03)
               border { color: root.dBorder; width: 1 }
 
               Row {
@@ -1976,7 +1976,7 @@ function ingestScan(raw) {
                   width: currentThemeLabel.implicitWidth + 20
                   height: 26
                   radius: 13
-                  color: Util.alpha(root.dText, 0.10)
+                  color: Commons.Util.alpha(root.dText, 0.10)
                   Text {
                     id: currentThemeLabel
                     anchors.centerIn: parent
@@ -1995,7 +1995,7 @@ function ingestScan(raw) {
                   height: 26
                   radius: 13
                   color: otherMouse.containsMouse || themeMenu.visible
-                    ? Util.alpha(root.dText, 0.06) : "transparent"
+                    ? Commons.Util.alpha(root.dText, 0.06) : "transparent"
                   Text {
                     id: otherThemesLabel
                     anchors.centerIn: parent
@@ -2053,7 +2053,7 @@ function ingestScan(raw) {
                   }
                   background: Rectangle {
                     radius: 6
-                    color: highlighted ? Util.alpha(root.dAccent, 0.12) : "transparent"
+                    color: highlighted ? Commons.Util.alpha(root.dAccent, 0.12) : "transparent"
                   }
                   onClicked: root.setTheme(modelData)
                 }
@@ -2077,7 +2077,7 @@ function ingestScan(raw) {
                 id: allLabel
                 anchors.centerIn: parent
                 text: strings.tn("filter.all", root.images.length)
-                    .arg(I18n.formatNumber(root.images.length))
+                    .arg(Commons.I18n.formatNumber(root.images.length))
                 font.pixelSize: 10
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.2
@@ -2123,7 +2123,7 @@ function ingestScan(raw) {
                 }
                 Text {
                   Layout.alignment: Qt.AlignVCenter
-                  text: strings.t("filter.videos").arg(I18n.formatNumber(root.videoCount))
+                  text: strings.t("filter.videos").arg(Commons.I18n.formatNumber(root.videoCount))
                   font.pixelSize: 10
                   font.weight: Font.DemiBold
                   font.letterSpacing: 1.2
@@ -2170,7 +2170,7 @@ function ingestScan(raw) {
                 }
                 Text {
                   Layout.alignment: Qt.AlignVCenter
-                  text: strings.t("filter.images").arg(I18n.formatNumber(root.imageCount))
+                  text: strings.t("filter.images").arg(Commons.I18n.formatNumber(root.imageCount))
                   font.pixelSize: 10
                   font.weight: Font.DemiBold
                   font.letterSpacing: 1.2
@@ -2205,7 +2205,7 @@ function ingestScan(raw) {
                 }
                 Text {
                   Layout.alignment: Qt.AlignVCenter
-                  text: strings.t("filter.shaders").arg(I18n.formatNumber(root.shaderCount))
+                  text: strings.t("filter.shaders").arg(Commons.I18n.formatNumber(root.shaderCount))
                   font.pixelSize: 10
                   font.weight: Font.DemiBold
                   font.letterSpacing: 1.1
@@ -2260,7 +2260,7 @@ function ingestScan(raw) {
                     font.pixelSize: 11
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: Util.alpha(root.dMuted, 0.7)
+                    color: Commons.Util.alpha(root.dMuted, 0.7)
                   }
 
                   TextInput {
@@ -2270,7 +2270,7 @@ function ingestScan(raw) {
                     anchors.right: parent.right
                     text: root.searchQuery
                     color: root.dText
-                    selectionColor: Util.alpha(root.dAccent, 0.35)
+                    selectionColor: Commons.Util.alpha(root.dAccent, 0.35)
                     selectedTextColor: root.dText
                     font.pixelSize: 11
                     clip: true
@@ -2398,7 +2398,7 @@ function ingestScan(raw) {
                           transform: Translate { y: tile.lift }
                           border {
                             width: 2
-                            color: Util.alpha(root.dAccent,
+                            color: Commons.Util.alpha(root.dAccent,
                               (cell.globalIndex === root.currentIndex) ? 0.40
                                 : (tileHover.containsMouse ? 0.24 : 0))
                           }
@@ -2415,7 +2415,7 @@ function ingestScan(raw) {
                             width: 1
                             color: (cell.globalIndex === root.currentIndex)
                               ? root.dAccent
-                              : (tileHover.containsMouse ? Util.alpha(root.dText, 0.2) : root.dBorder)
+                              : (tileHover.containsMouse ? Commons.Util.alpha(root.dText, 0.2) : root.dBorder)
                           }
                           clip: true
                           property bool broken: false
@@ -2437,8 +2437,8 @@ function ingestScan(raw) {
                               source: modelData.kind === "shader"
                                 ? ""
                                 : (modelData.kind === "video"
-                                    ? (modelData.thumb ? Util.fileUrl(modelData.thumb) : "")
-                                    : Util.fileUrl(modelData.path))
+                                    ? (modelData.thumb ? Commons.Util.fileUrl(modelData.thumb) : "")
+                                    : Commons.Util.fileUrl(modelData.path))
                               sourceSize.width: 400
                               cache: true
                               fillMode: Image.PreserveAspectCrop
@@ -2474,10 +2474,10 @@ function ingestScan(raw) {
                                 HaloRingWallpaper {
                                   anchors.fill: parent
                                   visible: modelData.shaderId === "haloring"
-                                  colorA: modelData.themeSync ? Color.accent : (modelData.color1 || "#9c43fe")
-                                  colorB: modelData.themeSync ? Qt.lighter(Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
-                                  colorC: modelData.themeSync ? Qt.darker(Color.accent, 2.2) : (modelData.color3 || "#101499")
-                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05050a")
+                                  colorA: modelData.themeSync ? Commons.Color.accent : (modelData.color1 || "#9c43fe")
+                                  colorB: modelData.themeSync ? Qt.lighter(Commons.Color.accent, 1.38) : (modelData.color2 || "#4cc2e9")
+                                  colorC: modelData.themeSync ? Qt.darker(Commons.Color.accent, 2.2) : (modelData.color3 || "#101499")
+                                  backgroundColor: modelData.themeSync ? Commons.Color.background : (modelData.backgroundColor || "#05050a")
                                   ringRadius: 0.68
                                   interactive: false
                                   paused: !root.opened || !visible || (!tileHover.containsMouse && !tile.selected)
@@ -2485,9 +2485,9 @@ function ingestScan(raw) {
                                 DotMatrixWallpaper {
                                   anchors.fill: parent
                                   visible: modelData.shaderId === "dotmatrix"
-                                  colorA: modelData.themeSync ? Color.accent : (modelData.color1 || "#B497CF")
-                                  colorB: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#e0c3fc")
-                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#06060b")
+                                  colorA: modelData.themeSync ? Commons.Color.accent : (modelData.color1 || "#B497CF")
+                                  colorB: modelData.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (modelData.color2 || "#e0c3fc")
+                                  backgroundColor: modelData.themeSync ? Commons.Color.background : (modelData.backgroundColor || "#06060b")
                                   shape: modelData.shapeType !== undefined ? modelData.shapeType : 0
                                   cellPx: 8
                                   interactive: false
@@ -2496,10 +2496,10 @@ function ingestScan(raw) {
                                 GlyphHorizonWallpaper {
                                   anchors.fill: parent
                                   visible: modelData.shaderId === "glyphhorizon"
-                                  color0: modelData.themeSync ? Qt.darker(Color.accent, 1.5) : (modelData.color1 || "#1e3fd8")
-                                  color1: modelData.themeSync ? Color.accent : (modelData.color2 || "#38bdf8")
-                                  color2: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color3 || "#7dd3fc")
-                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05060c")
+                                  color0: modelData.themeSync ? Qt.darker(Commons.Color.accent, 1.5) : (modelData.color1 || "#1e3fd8")
+                                  color1: modelData.themeSync ? Commons.Color.accent : (modelData.color2 || "#38bdf8")
+                                  color2: modelData.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (modelData.color3 || "#7dd3fc")
+                                  backgroundColor: modelData.themeSync ? Commons.Color.background : (modelData.backgroundColor || "#05060c")
                                   mode: modelData.shapeType !== undefined ? modelData.shapeType : 0
                                   cellPx: 9
                                   interactive: false
@@ -2508,10 +2508,10 @@ function ingestScan(raw) {
                                 SignalMapWallpaper {
                                   anchors.fill: parent
                                   visible: modelData.shaderId === "signalmap"
-                                  dotColor: modelData.themeSync ? Color.accent : (modelData.color1 || "#38bdf8")
-                                  signalColor: modelData.themeSync ? Qt.lighter(Color.accent, 1.35) : (modelData.color2 || "#60a5fa")
+                                  dotColor: modelData.themeSync ? Commons.Color.accent : (modelData.color1 || "#38bdf8")
+                                  signalColor: modelData.themeSync ? Qt.lighter(Commons.Color.accent, 1.35) : (modelData.color2 || "#60a5fa")
                                   accentColor: modelData.themeSync ? "#ffffff" : (modelData.color3 || "#a855f7")
-                                  backgroundColor: modelData.themeSync ? Color.background : (modelData.backgroundColor || "#05070e")
+                                  backgroundColor: modelData.themeSync ? Commons.Color.background : (modelData.backgroundColor || "#05070e")
                                   dotDensity: 30
                                   speed: 1.15
                                   glow: 1.1
@@ -2550,8 +2550,8 @@ function ingestScan(raw) {
                               visible: modelData.kind === "shader"
                               anchors { top: parent.top; topMargin: 7; left: parent.left; leftMargin: 7 }
                               width: 22; height: 22; radius: 6
-                              color: Util.alpha(root.dAccent, 0.25)
-                              border { color: Util.alpha(root.dAccent, 0.65); width: 1 }
+                              color: Commons.Util.alpha(root.dAccent, 0.25)
+                              border { color: Commons.Util.alpha(root.dAccent, 0.65); width: 1 }
                               Text {
                                 anchors.centerIn: parent
                                 text: "✦"
@@ -2566,8 +2566,8 @@ function ingestScan(raw) {
                               visible: modelData.kind === "image"
                               anchors { top: parent.top; topMargin: 7; left: parent.left; leftMargin: 7 }
                               width: 22; height: 22; radius: 6
-                              color: Util.alpha("#f9e2af", 0.22)
-                              border { color: Util.alpha("#f9e2af", 0.5); width: 1 }
+                              color: Commons.Util.alpha("#f9e2af", 0.22)
+                              border { color: Commons.Util.alpha("#f9e2af", 0.5); width: 1 }
                               Item {
                                 anchors.centerIn: parent
                                 width: 12
@@ -2593,8 +2593,8 @@ function ingestScan(raw) {
                               visible: modelData.kind === "video" && !tile.broken
                               anchors { top: parent.top; topMargin: 7; left: parent.left; leftMargin: 7 }
                               width: 22; height: 22; radius: 6
-                              color: Util.alpha(root.dAccent, 0.22)
-                              border { color: Util.alpha(root.dAccent, 0.5); width: 1 }
+                              color: Commons.Util.alpha(root.dAccent, 0.22)
+                              border { color: Commons.Util.alpha(root.dAccent, 0.5); width: 1 }
                               Item {
                                 anchors.centerIn: parent
                                 width: 10
@@ -2623,8 +2623,8 @@ function ingestScan(raw) {
                               height: 20
                               width: activeBadgeRow.implicitWidth + 12
                               radius: 10
-                              color: Util.alpha(Color.background, 0.78)
-                              border { color: Util.alpha(root.dSuccess, 0.75); width: 1 }
+                              color: Commons.Util.alpha(Commons.Color.background, 0.78)
+                              border { color: Commons.Util.alpha(root.dSuccess, 0.75); width: 1 }
                               Row {
                                 id: activeBadgeRow
                                 anchors.centerIn: parent
@@ -2657,7 +2657,7 @@ function ingestScan(raw) {
                                 text: "▶"
                                 font.pixelSize: 22
                                 textFormat: Text.PlainText
-                                color: Util.alpha(root.dAccent, 0.7)
+                                color: Commons.Util.alpha(root.dAccent, 0.7)
                               }
                             }
 
@@ -2683,7 +2683,7 @@ function ingestScan(raw) {
                             id: titleBar
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                             height: 26
-                            color: Util.alpha(Color.background, 0.25)
+                            color: Commons.Util.alpha(Commons.Color.background, 0.25)
                             bottomLeftRadius: 12
                             bottomRightRadius: 12
                             Text {
@@ -2844,7 +2844,7 @@ function ingestScan(raw) {
                     }
                     background: Rectangle {
                       radius: 6
-                      color: highlighted ? Util.alpha(root.dAccent, 0.12) : "transparent"
+                      color: highlighted ? Commons.Util.alpha(root.dAccent, 0.12) : "transparent"
                     }
                   }
                 }
@@ -2864,7 +2864,7 @@ function ingestScan(raw) {
                 radius: 8
                 color: root.currentIndex >= 0
                   ? (applyMouse.containsMouse ? Qt.lighter(root.dAccent, 1.1) : root.dAccent)
-                  : Util.alpha(root.dAccent, 0.18)
+                  : Commons.Util.alpha(root.dAccent, 0.18)
                 Text {
                   anchors.centerIn: parent
                   text: strings.t("action.apply")
@@ -2872,7 +2872,7 @@ function ingestScan(raw) {
                   font.weight: Font.Bold
                   font.letterSpacing: 1.5
                   textFormat: Text.PlainText
-                  color: root.currentIndex >= 0 ? Color.background : Util.alpha(root.dAccent, 0.5)
+                  color: root.currentIndex >= 0 ? Commons.Color.background : Commons.Util.alpha(root.dAccent, 0.5)
                 }
                 MouseArea {
                   id: applyMouse
@@ -2918,11 +2918,11 @@ function ingestScan(raw) {
                 radius: 8
                 color: !root.currentRemovable
                   ? "transparent"
-                  : (deleteMouse.containsMouse ? root.dDanger : Util.alpha(root.dDanger, 0.10))
+                  : (deleteMouse.containsMouse ? root.dDanger : Commons.Util.alpha(root.dDanger, 0.10))
                 border {
                   color: root.currentRemovable
-                    ? (deleteMouse.containsMouse ? root.dDanger : Util.alpha(root.dDanger, 0.25))
-                    : Util.alpha(root.dDanger, 0.30)
+                    ? (deleteMouse.containsMouse ? root.dDanger : Commons.Util.alpha(root.dDanger, 0.25))
+                    : Commons.Util.alpha(root.dDanger, 0.30)
                   width: 1
                 }
                 Text {
@@ -2933,8 +2933,8 @@ function ingestScan(raw) {
                   font.letterSpacing: 1.5
                   textFormat: Text.PlainText
                   color: !root.currentRemovable
-                    ? Util.alpha(root.dDanger, 0.5)
-                    : (deleteMouse.containsMouse ? Color.background : root.dDanger)
+                    ? Commons.Util.alpha(root.dDanger, 0.5)
+                    : (deleteMouse.containsMouse ? Commons.Color.background : root.dDanger)
                 }
                 MouseArea {
                   id: deleteMouse
@@ -2960,11 +2960,11 @@ function ingestScan(raw) {
                 radius: 8
                 color: autoMouse.containsMouse
                   ? root.dSurfaceHi
-                  : (root.autoPause ? Util.alpha(root.dAccent, 0.08) : root.dSurface)
+                  : (root.autoPause ? Commons.Util.alpha(root.dAccent, 0.08) : root.dSurface)
                 border {
                   color: root.autoPause
                     ? root.dAccent
-                    : (autoMouse.containsMouse ? Util.alpha(root.dText, 0.25) : root.dBorder)
+                    : (autoMouse.containsMouse ? Commons.Util.alpha(root.dText, 0.25) : root.dBorder)
                   width: 1
                 }
                 Text {
@@ -3036,12 +3036,12 @@ function ingestScan(raw) {
                 height: 36
                 radius: 8
                 color: root.videoSoundActive && root.soundAvailable
-                  ? Util.alpha(root.dSuccess, soundMouse.containsMouse ? 0.18 : 0.10)
+                  ? Commons.Util.alpha(root.dSuccess, soundMouse.containsMouse ? 0.18 : 0.10)
                   : (soundMouse.containsMouse && root.soundAvailable ? root.dSurfaceHi : root.dSurface)
                 border {
                   color: root.videoSoundActive && root.soundAvailable
                     ? root.dSuccess
-                    : (soundMouse.containsMouse && root.soundAvailable ? Util.alpha(root.dText, 0.25) : root.dBorder)
+                    : (soundMouse.containsMouse && root.soundAvailable ? Commons.Util.alpha(root.dText, 0.25) : root.dBorder)
                   width: 1
                 }
                 Text {
@@ -3073,7 +3073,7 @@ function ingestScan(raw) {
                 radius: 8
                 color: refreshMouse.containsMouse ? root.dSurfaceHi : root.dSurface
                 border {
-                  color: refreshMouse.containsMouse ? Util.alpha(root.dText, 0.25) : root.dBorder
+                  color: refreshMouse.containsMouse ? Commons.Util.alpha(root.dText, 0.25) : root.dBorder
                   width: 1
                 }
                 Item {
@@ -3126,7 +3126,7 @@ function ingestScan(raw) {
               font.weight: Font.DemiBold
               font.letterSpacing: 1.1
               textFormat: Text.PlainText
-              color: Util.alpha(root.dText, 0.42)
+              color: Commons.Util.alpha(root.dText, 0.42)
             }
 
             Item {
@@ -3146,14 +3146,14 @@ function ingestScan(raw) {
                 source: xSrc
                 colorization: 1.0
                 colorizationColor: xMouse.containsMouse
-                  ? root.dAccent : Util.alpha(root.dText, 0.5)
+                  ? root.dAccent : Commons.Util.alpha(root.dText, 0.5)
               }
               MouseArea {
                 id: xMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Util.execArgv(["xdg-open", "https://x.com/madmasx"])
+                onClicked: Commons.Util.execArgv(["xdg-open", "https://x.com/madmasx"])
               }
             }
 
@@ -3174,14 +3174,14 @@ function ingestScan(raw) {
                 source: ghSrc
                 colorization: 1.0
                 colorizationColor: ghMouse.containsMouse
-                  ? root.dAccent : Util.alpha(root.dText, 0.5)
+                  ? root.dAccent : Commons.Util.alpha(root.dText, 0.5)
               }
               MouseArea {
                 id: ghMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Util.execArgv(["xdg-open", "https://github.com/Madmasx"])
+                onClicked: Commons.Util.execArgv(["xdg-open", "https://github.com/Madmasx"])
               }
             }
           }
@@ -3196,7 +3196,7 @@ function ingestScan(raw) {
       id: removeConfirm
       anchors.fill: parent
       visible: root.pendingRemove !== ""
-      color: Util.alpha(Color.background, 0.55)
+      color: Commons.Util.alpha(Commons.Color.background, 0.55)
       z: 1000
 
       // Bloquea clics al fondo y a la tarjeta mientras está abierto.
@@ -3267,7 +3267,7 @@ function ingestScan(raw) {
               width: 96
               height: 32
               radius: 16
-              color: Util.alpha(root.dDanger, 0.12)
+              color: Commons.Util.alpha(root.dDanger, 0.12)
               border { color: root.dDanger; width: 1 }
               Text {
                 anchors.centerIn: parent

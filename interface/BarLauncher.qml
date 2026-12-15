@@ -1,6 +1,6 @@
-import QtQuick 6.11
+import QtQuick
 import qs.Ui
-import qs.Commons
+import qs.Commons as Commons
 
 BarWidget {
   id: root
@@ -8,10 +8,11 @@ BarWidget {
 
   // Mismo directorio de catálogos que el panel: el tooltip sigue el idioma
   // elegido en Omarchy.
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  // Soporta barras horizontales y verticales (izquierda/derecha) en Omarchy 4.5+.
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
+  implicitHeight: root.vertical ? Math.max(button.implicitHeight, 26) : root.barSize
 
   readonly property bool opened: panelLoader.item
     ? panelLoader.item.opened === true
@@ -56,7 +57,7 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: "󰸌"
-    horizontalMargin: 7.5
+    horizontalMargin: root.vertical ? 0 : 7.5
     tooltipText: strings.t("widget.tooltip")
     onPressed: function(b) {
       if (!root.bar) return
